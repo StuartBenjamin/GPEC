@@ -1919,8 +1919,9 @@ c-----------------------------------------------------------------------
       SUBROUTINE read_eq_hansen_inverse
 
       INTEGER :: mpsi,mtheta
-      REAL(r4), DIMENSION(:), ALLOCATABLE :: psi,f,p,q
-      REAL(r4), DIMENSION(:,:), ALLOCATABLE :: r,z
+      REAL(r8) :: psi_edge,psi_axis
+      REAL(r8), DIMENSION(:), ALLOCATABLE :: psi,f,p,q
+      REAL(r8), DIMENSION(:,:), ALLOCATABLE :: r,z
 
       LOGICAL, PARAMETER :: diagnose=.FALSE.
       INTEGER :: ipsi,itheta
@@ -1940,6 +1941,7 @@ c-----------------------------------------------------------------------
       CALL bin_open(in_unit,TRIM(eq_filename),"OLD","REWIND",
      $     convert_type)
       READ(in_unit)mpsi,mtheta
+      READ(in_unit)psi_edge,psi_axis
       ALLOCATE(psi(0:mpsi),f(0:mpsi),p(0:mpsi),q(0:mpsi),
      $     r(0:mpsi,0:mtheta),z(0:mpsi,0:mtheta))
       READ(in_unit)psi(mpsi:0:-1)
@@ -1950,11 +1952,23 @@ c-----------------------------------------------------------------------
       READ(in_unit)z(mpsi:0:-1,:)
       CALL bin_close(in_unit)
 c-----------------------------------------------------------------------
+c     sanity check psi_axis = psi(0)
+c-----------------------------------------------------------------------
+      IF(abs((psi_axis-psi(0))/psi_axis)>1.d-10)THEN
+         CALL program_stop("read_eq_hansen_inverse error")
+      ENDIF
+c-----------------------------------------------------------------------
 c     copy and modify 1D arrays.
 c-----------------------------------------------------------------------
       CALL spline_alloc(sq_in,mpsi,4)
-      psio=psi(0)
-      sq_in%xs=1-psi/psio
+      IF(psi_edge==0.0)THEN
+         PRINT "(A)", "Check gseq%plasma_bounds(1) is non-0."
+         psio=psi(0)
+         sq_in%xs=1-psi/psio 
+      ELSE
+         psio=psi_edge-psi(0)
+         sq_in%xs=(psi-psi(0))/psio
+      ENDIF
       sq_in%fs(:,1)=f
       sq_in%fs(:,2)=p*mu0
       sq_in%fs(:,3)=q
