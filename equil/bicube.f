@@ -172,6 +172,12 @@ c-----------------------------------------------------------------------
          DO iqty=1,bcs%nqty
             IF(bcs%xpower(iside,iqty) /= 0)THEN
                xfac=1/ABS(bcs%xs-bcs%x0(iside))**bcs%xpower(iside,iqty)
+               DO ix=0,bcs%mx
+                  IF(ABS(bcs%xs(ix)-bcs%x0(iside))==0.d0 .AND.
+     $                      bcs%xpower(iside,iqty)/=0.d0)THEN
+                     CALL program_stop("Will get power error.")
+                  ENDIF
+               ENDDO
                DO iy=0,bcs%my
                   bcs%fs(:,iy,iqty)=bcs%fs(:,iy,iqty)*xfac
                ENDDO
