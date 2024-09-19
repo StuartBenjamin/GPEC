@@ -45,6 +45,7 @@ c-----------------------------------------------------------------------
       INTEGER, DIMENSION(:), POINTER :: index
       REAL(r8), DIMENSION(:), POINTER :: unorm,unorm0
       COMPLEX(r8), DIMENSION(:,:), POINTER :: fixfac
+      REAL(r8) :: qlow_psi
 
       CHARACTER(4) :: sort_type="absm"
       INTEGER :: flag_count
@@ -85,10 +86,17 @@ c-----------------------------------------------------------------------
             IF(istep > 0)CALL ode_unorm(.FALSE.)
             ! always record the first and last point in an inter-rational region
             ! these are important for resonant quantities
-            ! recording the last point is cirtical for matching the nominal edge
+            ! recording the last point is critical for matching the nominal edge
             test = ode_test()
             force_output = first .OR. test
             CALL ode_output_step(unorm, op_force=force_output)
+            IF(nzero>25 .AND. psifac>MIN(psiedge,0.999))THEN
+               IF(verbose)WRITE(*,"(1x,2a,f10.8,a)")"Equilibrium is "
+     $ ,"unstable at far edge, truncating calculation at psifac = "
+     $ ,psifac," to avoid computational singularity at separatrix."
+               next = "finish"
+               EXIT
+            ENDIF
             CALL ode_record_edge
             IF(test)EXIT
             CALL ode_step
@@ -147,6 +155,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     use newton iteration to find starting psi if qlow it is above q0
 c-----------------------------------------------------------------------
+      qlow_psi=0.0 !zero unless qlow 
       IF(qlow > sq%fs(0, 4))THEN
          ! start check from the edge for robustness in reverse shear cores
          DO jpsi = sq%mx-1, 1, -1 ! avoid starting iteration on endpoints
@@ -163,6 +172,7 @@ c-----------------------------------------------------------------------
             psifac=psifac+dpsi
             IF(ABS(dpsi) < eps*ABS(psifac) .OR. it > itmax)EXIT
          ENDDO
+         qlow_psi=psifac
       ENDIF
 c-----------------------------------------------------------------------
 c     find inner singular surface.
@@ -427,7 +437,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     format statements.
 c-----------------------------------------------------------------------
- 10   FORMAT(1x,a,es10.3,a,f6.3)
+ 10   FORMAT(1x,a,es15.8,a,f6.3)
  20   FORMAT(/3x,"ising",3x,"psi",9x,"q",10x,"di",6x,"re alpha",
      $     3x,"im alpha"//i6,1p,5e11.3/)
  30   FORMAT(/3x,"is",4x,"psifac",6x,"dpsi",8x,"q",7x,"singfac",5x,
@@ -1034,7 +1044,7 @@ c     format statements.
 c-----------------------------------------------------------------------
  10   FORMAT(/3x,"is",4x,"psifac",6x,"dpsi",8x,"q",7x,"singfac",5x,
      $     "eval1"/)
- 20   FORMAT(1x,a,i6,a,es10.3,a,f6.3)
+ 20   FORMAT(1x,a,i6,a,es15.8,a,f6.3)
  40   FORMAT(2(a,i3))
  30   FORMAT(3x,"mlow",1x,"mhigh",1x,"mpert",2x,"msol",3x,"psifac",
      $     6x,"q"//4i6,1p,2e11.3/)

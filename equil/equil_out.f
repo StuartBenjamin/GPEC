@@ -24,6 +24,9 @@ c-----------------------------------------------------------------------
       USE global_mod
       IMPLICIT NONE
 
+      REAL(r8), DIMENSION(8) :: psi_gse_tols=1.0
+      REAL(r8), DIMENSION(8) :: q_gse_tols=100.0,gse_tols=100.0
+
       CONTAINS
 c-----------------------------------------------------------------------
 c     subprogram 1. equil_out_diagnose.
@@ -112,7 +115,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     diagnose Grad-Shafranov error.
 c-----------------------------------------------------------------------
-      IF(gse_flag)CALL equil_out_gse
+      IF(gse_flag)CALL equil_out_gse(.TRUE.)
 c-----------------------------------------------------------------------
 c     terminate.
 c-----------------------------------------------------------------------
@@ -560,9 +563,9 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      SUBROUTINE equil_out_gse
+      SUBROUTINE equil_out_gse(gsei_out)
 
-      INTEGER :: ipsi,itheta,iqty
+      INTEGER :: ipsi,itheta,iqty,i_tol
       REAL(r8), ALLOCATABLE, DIMENSION(:,:) :: term
       REAL(r8), ALLOCATABLE, DIMENSION(:) :: totali,errori,errlogi
       REAL(r8), ALLOCATABLE, DIMENSION(:) :: rfac,angle
@@ -576,6 +579,9 @@ c-----------------------------------------------------------------------
       INTEGER, DIMENSION(2) :: jmax
       REAL(r8) :: fxmax,fymax,smax,emax,lmax
 
+      LOGICAL, INTENT(IN) :: gsei_out
+      
+      LOGICAL, DIMENSION(8) :: tol_found=.FALSE.
 c-----------------------------------------------------------------------
 c     allocate.
 c-----------------------------------------------------------------------
@@ -704,24 +710,25 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     write contour plot.
 c-----------------------------------------------------------------------
-      CALL bin_open(bin_unit,"gsec.bin","UNKNOWN","REWIND","none")
-      WRITE(bin_unit)1,0
-      WRITE(bin_unit)mpsi,mtheta
-      WRITE(bin_unit)REAL(r,4),REAL(z,4)
-      WRITE(bin_unit)REAL(flux%fsx(:,:,1),4)
-      WRITE(bin_unit)REAL(flux%fsy(:,:,2),4)
-      WRITE(bin_unit)REAL(source,4)
-      WRITE(bin_unit)REAL(total,4)
-      WRITE(bin_unit)REAL(error,4)
-      WRITE(bin_unit)REAL(errlog,4)
-      CALL bin_close(bin_unit)
+      IF(gsei_out)THEN
+         CALL bin_open(bin_unit,"gsec.bin","UNKNOWN","REWIND","none")
+         WRITE(bin_unit)1,0
+         WRITE(bin_unit)mpsi,mtheta
+         WRITE(bin_unit)REAL(r,4),REAL(z,4)
+         WRITE(bin_unit)REAL(flux%fsx(:,:,1),4)
+         WRITE(bin_unit)REAL(flux%fsy(:,:,2),4)
+         WRITE(bin_unit)REAL(source,4)
+         WRITE(bin_unit)REAL(total,4)
+         WRITE(bin_unit)REAL(error,4)
+         WRITE(bin_unit)REAL(errlog,4)
+         CALL bin_close(bin_unit)
 c-----------------------------------------------------------------------
 c     write xy plot.
 c-----------------------------------------------------------------------
-      CALL bin_open(bin_unit,"gse.bin","UNKNOWN","REWIND","none")
-      DO ipsi=0,mpsi
-         DO itheta=0,mtheta
-            WRITE(bin_unit)
+         CALL bin_open(bin_unit,"gse.bin","UNKNOWN","REWIND","none")
+         DO ipsi=0,mpsi
+            DO itheta=0,mtheta
+               WRITE(bin_unit)
      $           REAL(flux%ys(itheta),4),
      $           REAL(flux%xs(ipsi),4),
      $           REAL(flux%fs(ipsi,itheta,:),4),
@@ -729,10 +736,29 @@ c-----------------------------------------------------------------------
      $           REAL(total(ipsi,itheta),4),
      $           REAL(error(ipsi,itheta),4),
      $           REAL(errlog(ipsi,itheta),4)
+            ENDDO
+            WRITE(bin_unit)
          ENDDO
-         WRITE(bin_unit)
-      ENDDO
-      CALL bin_close(bin_unit)
+         CALL bin_close(bin_unit)
+c-----------------------------------------------------------------------
+c     write xy plot to csv.
+c-----------------------------------------------------------------------
+         CALL ascii_open(bin_unit,"gse.out","UNKNOWN")
+         DO ipsi=0,mpsi
+            DO itheta=0,mtheta
+               WRITE(bin_unit,"(8f40.10)")
+     $           flux%ys(itheta),
+     $           flux%xs(ipsi),
+     $           flux%fs(ipsi,itheta,1),
+     $           flux%fs(ipsi,itheta,2),
+     $           source(ipsi,itheta),
+     $           total(ipsi,itheta),
+     $           error(ipsi,itheta),
+     $           errlog(ipsi,itheta)
+            ENDDO
+         ENDDO
+         CALL bin_close(bin_unit)
+      ENDIF
 c-----------------------------------------------------------------------
 c     compute integrated error criterion.
 c-----------------------------------------------------------------------
@@ -757,19 +783,70 @@ c-----------------------------------------------------------------------
          errlogi=0
       ENDWHERE
 c-----------------------------------------------------------------------
-c     write integrated error criterion.
+c     write integrated error criterion to binary.
 c-----------------------------------------------------------------------
-      CALL bin_open(bin_unit,"gsei.bin","UNKNOWN","REWIND","none")
-      DO ipsi=0,mpsi
-         WRITE(bin_unit)
+      IF(gsei_out)THEN
+         CALL bin_open(bin_unit,"gsei.bin","UNKNOWN","REWIND","none")
+         DO ipsi=0,mpsi
+            WRITE(bin_unit)
      $        REAL(flux%xs(ipsi),4),
      $        REAL(term(ipsi,:),4),
      $        REAL(totali(ipsi),4),
      $        REAL(errori(ipsi),4),
      $        REAL(errlogi(ipsi),4)
+         ENDDO
+         WRITE(bin_unit)
+         CALL bin_close(bin_unit)
+c-----------------------------------------------------------------------
+c     write integrated error criterion to csv.
+c-----------------------------------------------------------------------
+         CALL ascii_open(bin_unit,"gsei.csv","UNKNOWN")
+         WRITE(bin_unit,"(a)")"psifac,term1,term2,totali,errori,errlogi"
+         DO ipsi=0,mpsi
+            WRITE(bin_unit,"(5(f16.10,a),f16.10)")
+     $           flux%xs(ipsi),",",
+     $           REAL(term(ipsi,1),4),",",
+     $           REAL(term(ipsi,2),4),",",
+     $           totali(ipsi),",",
+     $           errori(ipsi),",",
+     $           errlogi(ipsi)
+         ENDDO
+         CALL bin_close(bin_unit)
+      ENDIF
+c-----------------------------------------------------------------------
+c     setting gs error tolerances.
+c-----------------------------------------------------------------------
+      gse_tols(1)=10.d0**(-3.5d0)
+      gse_tols(2)=10.d0**(-3.0d0)
+      gse_tols(3)=10.d0**(-2.5d0)
+      gse_tols(4)=10.d0**(-2.0d0)
+      gse_tols(5)=10.d0**(-1.5d0)
+      gse_tols(6)=10.d0**(-1.0d0)
+      gse_tols(7)=10.d0**(-0.5d0)
+      gse_tols(8)=1.d0
+c-----------------------------------------------------------------------
+c     get psi-surfaces corresponding to gs error tolerances.
+c-----------------------------------------------------------------------
+      DO ipsi=0,mpsi
+         DO i_tol=1,8
+            IF((.NOT. tol_found(i_tol))
+     $            .AND. errori(ipsi)>gse_tols(i_tol))THEN
+               psi_gse_tols(i_tol)=flux%xs(MAX(ipsi-1,0))
+               q_gse_tols(i_tol)=sq%fs(MAX(ipsi-1,0),4)
+               tol_found(i_tol)=.TRUE.
+            ENDIF
+         ENDDO
       ENDDO
-      WRITE(bin_unit)
-      CALL bin_close(bin_unit)
+c-----------------------------------------------------------------------
+c     print tolerance info.
+c-----------------------------------------------------------------------
+      CALL ascii_open(bin_unit,"gse_psi_tols.csv","UNKNOWN")
+      WRITE(bin_unit,'(a)')"psi_err,q_err,gs_err_tol"
+      DO ipsi=1,8
+         WRITE(bin_unit,"(2(es16.7,a),es16.7)")
+     $   psi_gse_tols(ipsi),",",q_gse_tols(ipsi),",",gse_tols(ipsi)
+      ENDDO
+      CALL ascii_close(bin_unit)
 c-----------------------------------------------------------------------
 c     deallocate bicube_type.
 c-----------------------------------------------------------------------

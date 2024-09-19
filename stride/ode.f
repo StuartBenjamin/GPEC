@@ -130,7 +130,6 @@ c-----------------------------------------------------------------------
          INTEGER INT_ODE11, INT_ODE21
          COMMON /ZVOD011/ DBL_ODE11(50), INT_ODE11(33)
          COMMON /ZVOD021/ DBL_ODE21(9), INT_ODE21(8)
-!$OMP THREADPRIVATE(/ZVOD011/,/ZVOD021/)
 c-----------------------------------------------------------------------
 c     format statements.
 c-----------------------------------------------------------------------
@@ -207,25 +206,7 @@ c-----------------------------------------------------------------------
             ENDIF
             CALL OMP_SET_NUM_THREADS(nThreads)
          ENDIF
-!$OMP PARALLEL DEFAULT(NONE)
 !.......................................................................
-!$OMP& SHARED(nIntervals,psiPoints,psiInters,psiDirs,sing,axisPsi,
-!$OMP& tol_nr,neq,lzw,lrw,liw,uFM_all,sTime0,cr,nn,
-!$OMP& asymp_at_sing,calc_delta_prime,integrate_riccati,
-!$OMP& riccati_match_hamiltonian_evals,projectionFac,
-!$OMP& uFM_sing_inv,uFM_sing_init,sing_order,outerPsi,psio,scalc,mlow,
-!$OMP& fmats,gmats,kmats,mpert,mband,identityMat,grid_packing,sq,
-!$OMP& u,X0,ric_dt,ric_tol,psi0,psi1,
-!$OMP& zIdx,eV,eD,ework,elwork,erwork,einfo,ej)
-!.......................................................................
-!$OMP& FIRSTPRIVATE(uFM,ipert,startPsi,endPsi,iopt,itask,itol,mf,
-!$OMP& istate,rtol,atol0,atol,maxatol,rpar,ipar,iparC,iwork,rwork,zwork)
-!.......................................................................
-!$OMP& PRIVATE(iInterval,i,t0,t1,sTime,fTime,ipert0,ua,ising,
-!$OMP& ipiv,uFMInv,info,uwork,duFM)
-!......FROM zvode1.f....................................................
-!$OMP& COPYIN(/ZVOD011/,/ZVOD021/,DBL_ZVODE11,DBL_ZVODE21,
-!$OMP& INT_ZVODE11,INT_ZVODE21)
 c-----------------------------------------------------------------------
 c     allocate arrays in parallel for use w/o allocatable subcomponents.
 c-----------------------------------------------------------------------
@@ -251,7 +232,6 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     OMP DO LOOP: execute parallel loop.
 c-----------------------------------------------------------------------
-!$OMP DO SCHEDULE(GUIDED)
          DO iInterval = 1,nIntervals
 c-----------------------------------------------------------------------
 c     set interval start and end "times" (radial coordinate psi).
@@ -448,8 +428,6 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     terminate parallel integration.
 c-----------------------------------------------------------------------
-!$OMP END DO
-!$OMP END PARALLEL
          CALL SYSTEM_CLOCK(COUNT=fTime)
          IF (verbose_performance_output) THEN
             print *,"*** ode-parallel-integration time=",

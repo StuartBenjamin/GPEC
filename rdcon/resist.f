@@ -47,7 +47,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     prepare spline types.
 c-----------------------------------------------------------------------
-      CALL spline_alloc(ff,mtheta,6)
+      CALL spline_alloc(ff,mtheta,7)
       ff%xs=rzphi%ys
 c-----------------------------------------------------------------------
 c     compute surface quantities.
@@ -93,6 +93,7 @@ c-----------------------------------------------------------------------
          ff%fs(itheta,4)=1/(bsq*dpsisq)
          ff%fs(itheta,5)=bsq
          ff%fs(itheta,6)=dpsisq/bsq
+         ff%fs(itheta,7)=dpsisq
          ff%fs(itheta,:)=ff%fs(itheta,:)*jac/v1
       ENDDO
 c-----------------------------------------------------------------------
@@ -109,6 +110,11 @@ c-----------------------------------------------------------------------
       sing%restype%f=(p1*v1/(q1*chi1**2))**2*(avg(1)*avg(3)
      $     +(twopif/chi1)**2*(avg(1)*avg(4)-avg(2)**2))
       sing%restype%h=twopif*p1*v1/(q1*chi1**3)*(avg(2)-avg(1)/avg(5))
+      ![Tm]*[T^2/psi]*[m^3/psi]*[(1/psi)*chi^3]^-1*[1/[nablapsi^2]]
+      ![Wb/m]*[Wb^2/m^4]*[1/psi]*[m^3]*[chi^-3]*[nablapsi^-2]
+      ![Wb^3/m^2]*[1/psi]*[Wb^-3]*[nablapsi^-2]
+      ![m^-2]*[1/psi]*[psi/m]^-2
+      ![m^-2]*[1/psi^3]*[m]^2
 
 c      sing%restype%e=p1*v1/(q1*chi1**2)**2*avg(1)
 c     $     *(twopi*twopif*q1*chi1/avg(5)-v2)
@@ -143,6 +149,35 @@ c      sing%restype%taur=avg(1)/avg(5)/sing%restype%eta
 
       sing%restype%v1=v1/volume
 c-----------------------------------------------------------------------
+c     compute Alfven and resistive time scale prefactors.
+c-----------------------------------------------------------------------
+      !to get taua, multiply by sqrt of local mass density rho
+      sing%restype%taua_prefac=SQRT(sing%restype%m*mu0)
+     $     /ABS(twopi*nn*sing%q1*chi1/v1)
+      !to get taur, divide by local resistivity eta
+      sing%restype%taur_prefac=(avg(1)/avg(5))*mu0
+c-----------------------------------------------------------------------
+c     compute prefactor terms for MRE.
+c-----------------------------------------------------------------------
+      sing%restype%Di=
+     $   sing%restype%e+sing%restype%f+sing%restype%h-.25
+      sing%restype%Dr=  
+     $   sing%restype%e+sing%restype%f+sing%restype%h*sing%restype%h
+      sing%restype%alpha=REAL(SQRT(-CMPLX(sing%restype%Di,0.0,8)))
+
+      !Hegna 99, terms inside Dnc
+      sing%restype%Dnc_prefac= -q*(p1/(q1*avg(5)))* !unitless
+     $   (v1*twopif/(chi1*q))*  ! \overbar{R^2} ~ [m^2]   
+     $   avg(1)/(psio**2) ! [1/m^2] 
+
+      !Schlutt and Hegna 2012, terms inside Wc, final units Wb^4
+      sing%restype%Wc_prefac=v1*avg(5)* ! first term [m^3*Wb^2/m^4]
+     $   v1*avg(7)*                          ! second term [m^3/m^2]
+     $   q**4/((q1/psio)**2*sing%m**2)       ! 1/(iota'^2*m^2) [Wb^2]
+
+      !Shi et al 2024 terms needed for Hbs, final units [m^5]/[Wb^2]
+      sing%restype%Hbs_prefac=(avg(1)/avg(5))*v1*(-q**2)/(q1*chi1**2)
+c-----------------------------------------------------------------------
 c     diagnose.
 c-----------------------------------------------------------------------
       IF(diagnose)THEN
@@ -160,6 +195,14 @@ c-----------------------------------------------------------------------
          WRITE(*,10)"taur = ",sing%restype%taur
          WRITE(*,10)"sfac = ",sing%restype%taur/sing%restype%taua
          WRITE(*,10)"eta = ",sing%restype%eta
+         WRITE(*,10)"Di = ",sing%restype%Di
+         WRITE(*,10)"Dr = ",sing%restype%Dr
+         WRITE(*,10)"alpha = ",sing%restype%alpha
+         WRITE(*,10)"Dnc_prefac",sing%restype%Dnc_prefac
+         WRITE(*,10)"Wc_prefac",sing%restype%Wc_prefac
+         WRITE(*,10)"Hbs_prefac",sing%restype%Hbs_prefac
+         WRITE(*,10)"taua_prefac",sing%restype%taua_prefac
+         WRITE(*,10)"taur_prefac",sing%restype%taur_prefac
          CALL program_stop("Termination by resist_eval.")
       ENDIF
 c-----------------------------------------------------------------------

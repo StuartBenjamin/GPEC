@@ -1,13 +1,13 @@
 &DCON_CONTROL
     bal_flag=f           ! Ideal MHD ballooning criterion for short wavelengths
-    mat_flag=t           ! Construct coefficient matrices for diagnostic purposes
+    mat_flag=f           ! Construct coefficient matrices for diagnostic purposes
     ode_flag=t           ! Integrate ODE's for determining stability of internal long-wavelength mode (must be true for GPEC)
-    vac_flag=t           ! Compute plasma, vacuum, and total energies for free-boundary modes
+    vac_flag=f           ! Compute plasma, vacuum, and total energies for free-boundary modes
     mer_flag=t           ! Evaluate the Mercier criterian
 
     sas_flag=t           ! Safety factor (q) limit determined as q_ir+dmlim where q_ir is the equil outermost rational
     dmlim=0.2            ! See sas_flag
-	psiedge=1.00         ! If less then psilim, calculates dW(psi) between psiedge and psilim, then runs with truncation at max(dW)
+	psiedge=0.99         ! If less then psilim, calculates dW(psi) between psiedge and psilim, then runs with truncation at max(dW)
 	qlow=1.02            ! Integration initiated at q determined by minimum of qlow and q0 from equil
     qhigh=1e3            ! Integration terminated at q limit determined by minimum of qhigh and qa from equil
     sing_start=0         ! Start integration at the sing_start'th rational from the axis (psilow)

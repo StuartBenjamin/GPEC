@@ -131,7 +131,9 @@ c-----------------------------------------------------------------------
       CASE("chum")
          CALL read_eq_chum
       CASE("efit")
-         CALL read_eq_efit
+         CALL read_eq_efit(.FALSE.)
+      CASE("efit_tokamaker")
+         CALL read_eq_efit(.TRUE.)
       CASE("rsteq")
          CALL read_eq_rsteq
       CASE("ldp_d")

@@ -34,6 +34,7 @@ c-----------------------------------------------------------------------
       INTEGER :: unorm_unit=29
       INTEGER :: ca_unit=30
       INTEGER :: err_unit=31
+      INTEGER :: MRE_out_unit=35
 
       LOGICAL :: out_bal1=.FALSE.
       LOGICAL :: out_bal2=.FALSE.
@@ -71,7 +72,8 @@ c-----------------------------------------------------------------------
       INTEGER, PARAMETER :: sol_base=50
       INTEGER :: mlow,mhigh,mpert,mband,nn,nstep=HUGE(0),bin_sol_min,
      $     bin_sol_max,euler_stride=1,mthvac=480,ksing=-1,delta_mlow=0,
-     $     delta_mhigh=0,delta_mband=0,out_sol_min,out_sol_max
+     $     delta_mhigh=0,delta_mband=0,out_sol_min,out_sol_max,
+     $     mer_passed=1
       REAL(r8) :: thmax0=1,ucrit=1e4,tol_r=1e-5,tol_nr=1e-5,
      $     crossover=1e-2,sing_start=0,mthsurf0=1
 
@@ -79,6 +81,8 @@ c-----------------------------------------------------------------------
 
       TYPE :: resist_type
       REAL(r8) :: e,f,h,m,g,k,eta,rho,taua,taur
+     $,Di,Dr,Dnc_prefac,Wc_prefac,Hbs_prefac,alpha
+     $,taua_prefac,taur_prefac
       END TYPE resist_type
 
       TYPE ::  sing_type
@@ -114,11 +118,13 @@ c-----------------------------------------------------------------------
       LOGICAL :: keq_out = .FALSE.
       LOGICAL :: theta_out = .FALSE.
       LOGICAL :: xlmda_out = .FALSE.
+      LOGICAL :: print_MRE_data = .TRUE.
 
       ! for recording dw(q) near the boundary
       REAL(r8) :: psiedge = 1.0
+      REAL(r8) :: psi_search_range = 0.0
       REAL(r8), DIMENSION(:), ALLOCATABLE :: q_edge, psi_edge
       COMPLEX(r8), DIMENSION(:), ALLOCATABLE :: dw_edge
-      INTEGER :: nperq_edge=20, size_edge=0, pre_edge=1, i_edge=1
+      INTEGER :: nperq_edge=200, size_edge=0, pre_edge=1, i_edge=1
 
       END MODULE dcon_mod

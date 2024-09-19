@@ -20,6 +20,8 @@ all: v harvest lsode zlange zvode equil orbit vacuum pentrc dcon match rdcon rma
 allf: v harvest lsode zlange zvode equil orbit vacuum pentrc dcon match rdcon rmatch \
 	multi sum slayer coil gpec stride mkbin
 
+alltest: v harvest lsode zlange zvode equil orbit vacuum pentrc dcon match rdcon \
+	rmatch multi sum slayer coil gpec 
 
 # executables:
 

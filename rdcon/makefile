@@ -49,18 +49,18 @@ rdcon: $(OBJS)
 	mkdir -p ../bin
 	cp -f rdcon ../bin
 
-ifeq ($(wildcard version.inc),)
-version.inc: force
-	@echo ">>> Creating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
-version.inc: force
-	@echo ">>> Updating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else
-version.inc:
-	@echo ">>> Git version unchanged!"
-endif
+#ifeq ($(wildcard version.inc),)
+#version.inc: force
+#	@echo ">>> Creating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
+#version.inc: force
+#	@echo ">>> Updating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else
+#version.inc:
+#	@echo ">>> Git version unchanged!"
+#endif
 
 force:
 

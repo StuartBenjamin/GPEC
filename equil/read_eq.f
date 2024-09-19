@@ -615,7 +615,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      SUBROUTINE read_eq_efit
+      SUBROUTINE read_eq_efit(use_true_psi)
 
       INTEGER :: e,i,j,nw,nh,ia,mr,mz,ma
       INTEGER :: ios
@@ -623,6 +623,7 @@ c-----------------------------------------------------------------------
      $     ssibry2,ssimag1,ssimag2,xdim,xdum,zdim,zmaxis,zmid
       REAL(r8) :: tmp
       CHARACTER(LEN=7) :: shotstr, timestr
+      LOGICAL, INTENT(IN) :: use_true_psi
 c-----------------------------------------------------------------------
 c     read equilibrium data.
 c-----------------------------------------------------------------------
@@ -632,11 +633,18 @@ c-----------------------------------------------------------------------
       READ(in_unit,'(5e16.9)')rmaxis,zmaxis,ssimag1,ssibry1,bcentr
       READ(in_unit,'(5e16.9)')cpasma,ssimag2,xdum,rmaxis,xdum
       READ(in_unit,'(5e16.9)')zmaxis,xdum,ssibry2,xdum,xdum
+      psio=ssibry1-ssimag1
       CALL spline_alloc(sq_in,nw-1,4)
       READ(in_unit,'(5e16.9)')(sq_in%fs(i,1),i=0,nw-1)
       READ(in_unit,'(5e16.9)')(sq_in%fs(i,2),i=0,nw-1)
       READ(in_unit,'(5e16.9)')(sq_in%fs(i,3),i=0,nw-1)
-      READ(in_unit,'(5e16.9)')(sq_in%fs(i,3),i=0,nw-1)
+      IF(use_true_psi)THEN!uses this slot (normally overwritten) for psi
+         READ(in_unit,'(5e16.9)')(sq_in%xs(i),i=0,nw-1) 
+         sq_in%xs=(sq_in%xs-ssimag1)/psio
+      ELSE!default, overrides with q shortly
+         READ(in_unit,'(5e16.9)')(sq_in%fs(i,3),i=0,nw-1)
+         sq_in%xs=(/(ia,ia=0,nw-1)/)/dfloat(nw-1)
+      ENDIF
       CALL bicube_alloc(psi_in,nw-1,nh-1,1)
       READ(in_unit,'(5e16.9)')((psi_in%fs(i,j,1),i=0,nw-1),j=0,nh-1)
       READ(in_unit,'(5e16.9)',iostat=ios)(sq_in%fs(i,3),i=0,nw-1)
@@ -660,8 +668,6 @@ c-----------------------------------------------------------------------
       rmax=rgrid+xdim
       zmin=-zdim/2 + zmid
       zmax=zdim/2 + zmid
-      psio=ssibry1-ssimag1
-      sq_in%xs=(/(ia,ia=0,ma)/)/dfloat(ma)
       sq_in%fs(:,1)=ABS(sq_in%fs(:,1))
       sq_in%fs(:,2)=MAX(sq_in%fs(:,2)*mu0,zero)
 c-----------------------------------------------------------------------
@@ -835,8 +841,14 @@ c-----------------------------------------------------------------------
 c     copy and revise 1D arrays.
 c-----------------------------------------------------------------------
       psio=psi(mx)-psi(0)
+            !^this is assuming final point lies on psi_fac=1.0 (???)
       CALL spline_alloc(sq_in,mx,4)
       sq_in%xs=(psi-psi(0))/psio
+            !^sq_in%xs(mx) will be 1.0, meaning that inverse.f will
+            !treat all splined flux functions as having their final 
+            !point at the the separatrix, when in fact they'll have 
+            !their final point at some psi_fac<1.0 since you can't run 
+            !a field line tracer through saddle points at the separatrix
       sq_in%fs(:,1)=f
       sq_in%fs(:,2)=p*mu0
       sq_in%fs(:,3)=q
@@ -1918,8 +1930,8 @@ c     declarations.
 c-----------------------------------------------------------------------
       SUBROUTINE read_eq_hansen_inverse
 
-      INTEGER :: mpsi,mtheta
-      REAL(r8) :: psi_edge,psi_axis
+      INTEGER :: mpsi,mtheta,i,j
+      REAL(r8) :: psi_edge,psi_axis,psi_pad
       REAL(r8), DIMENSION(:), ALLOCATABLE :: psi,f,p,q
       REAL(r8), DIMENSION(:,:), ALLOCATABLE :: r,z
 
@@ -1935,28 +1947,54 @@ c-----------------------------------------------------------------------
  40   FORMAT(2i6,1p,2e11.3)
  100  FORMAT(2i6)
  200  FORMAT(6E18.10)
+ 3020 format(5E25.18)
+ 3021 format(2i6)
+ 3022 format(3E25.18)
 c-----------------------------------------------------------------------
 c     read data.
 c-----------------------------------------------------------------------
-      CALL bin_open(in_unit,TRIM(eq_filename),"OLD","REWIND",
-     $     convert_type)
-      READ(in_unit)mpsi,mtheta
-      READ(in_unit)psi_edge,psi_axis
+      CALL ascii_open(in_unit,TRIM(eq_filename),"OLD")
+      READ(in_unit,3021)mpsi,mtheta
+      READ(in_unit,3022)psi_edge,psi_axis,psi_pad
       ALLOCATE(psi(0:mpsi),f(0:mpsi),p(0:mpsi),q(0:mpsi),
      $     r(0:mpsi,0:mtheta),z(0:mpsi,0:mtheta))
-      READ(in_unit)psi(mpsi:0:-1)
-      READ(in_unit)f(mpsi:0:-1)
-      READ(in_unit)p(mpsi:0:-1)
-      READ(in_unit)q(mpsi:0:-1)
-      READ(in_unit)r(mpsi:0:-1,:)
-      READ(in_unit)z(mpsi:0:-1,:)
+      !Below: reverse psi printing order in 
+      !gs_save_ifile compared to gs_save_decon
+      print "(2i7)",mpsi,mtheta
+      READ(in_unit,3020)(psi(i),i=0,mpsi)
+      READ(in_unit,3020)(f(i),i=0,mpsi)
+      READ(in_unit,3020)(p(i),i=0,mpsi)
+      READ(in_unit,3020)(q(i),i=0,mpsi)
+      READ(in_unit,3020)((r(i,j),i=0,mpsi),j=0,mtheta)
+      READ(in_unit,3020)((z(i,j),i=0,mpsi),j=0,mtheta)
       CALL bin_close(in_unit)
+      print "(5e20.10)",psi(0),psi(10),psi(180),psi(mpsi-1),psi(mpsi)
+      print "(2e20.10)",psi(0),psi(10),psi(180),psi(mpsi-1),psi(mpsi)
+
+      !CALL program_stop("hinow")
+      psi(0:mpsi)=psi(mpsi:0:-1)
+      f(0:mpsi)=f(mpsi:0:-1)
+      p(0:mpsi)=p(mpsi:0:-1)
+      q(0:mpsi)=q(mpsi:0:-1)
+      DO i=0,mtheta
+         r(0:mpsi,i)=r(mpsi:0:-1,i)
+         z(0:mpsi,i)=z(mpsi:0:-1,i)
+      ENDDO
 c-----------------------------------------------------------------------
 c     sanity check psi_axis = psi(0)
 c-----------------------------------------------------------------------
       IF(abs((psi_axis-psi(0))/psi_axis)>1.d-10)THEN
+         print "(3e20.10)",(abs((psi_axis-psi(0))/psi_axis)),
+     $            psi_axis,psi(0)
          CALL program_stop("read_eq_hansen_inverse error")
       ENDIF
+      !CALL program_stop("bongly")
+
+      !IF((1.d0-psihigh)<psi_pad)THEN
+         !psihigh=1.d0-psi_pad
+      !   PRINT "(A,f12.10)", "WOverriding psihigh to equilibrium val: ",
+      !$    psihigh
+      !ENDIF
 c-----------------------------------------------------------------------
 c     copy and modify 1D arrays.
 c-----------------------------------------------------------------------
@@ -1964,7 +2002,14 @@ c-----------------------------------------------------------------------
       IF(psi_edge==0.0)THEN
          PRINT "(A)", "Check gseq%plasma_bounds(1) is non-0."
          psio=psi(0)
-         sq_in%xs=1-psi/psio 
+         !double check psi(mtheta) is close to 0 s.t. psi(r=0) 
+         !is 0 in hansen's equilibrium?
+                        !^It is!
+                  !double check all psi's positive in hansen's 
+                  !equilibrium? no need for ifile
+         sq_in%xs=1.d0-psi/psio 
+         !its opposite because psi=1 is the axis (?) in hansen's 
+         !equilibrium
       ELSE
          psio=psi_edge-psi(0)
          sq_in%xs=(psi-psi(0))/psio
@@ -1973,16 +2018,26 @@ c-----------------------------------------------------------------------
       sq_in%fs(:,2)=p*mu0
       sq_in%fs(:,3)=q
 c-----------------------------------------------------------------------
-c     select axis position and impose periodicity.
+c     select axis position.
 c-----------------------------------------------------------------------
       ro=r(0,0)
       zo=z(0,0)
+c-----------------------------------------------------------------------
+c     I choose not to impose periodicity since it is automatically 
+c     done at the step bicube_fit(rz_in,"extrap","periodic") in 
+c     inverse_run
+c-----------------------------------------------------------------------
       r(:,mtheta)=r(:,0)
       z(:,mtheta)=z(:,0)
+                        !here they are setting the mtheta'th to be the 
+                        !0th ^does that mean the mtheta resets to 0...? 
+                        !YES so the inverse equil clearly likes to have 
+                        !first and last points the same...
 c-----------------------------------------------------------------------
 c     copy to bicubic spline values in revised order.
 c-----------------------------------------------------------------------
       CALL bicube_alloc(rz_in,mpsi,mtheta,2)
+                  !mx<->mpsi, my<->mtheta bicube_alloc(rz_in,mx,my,2)
       rz_in%fs(:,:,1)=r
       rz_in%fs(:,:,2)=z
 c-----------------------------------------------------------------------

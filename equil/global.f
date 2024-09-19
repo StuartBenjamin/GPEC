@@ -30,6 +30,7 @@ c-----------------------------------------------------------------------
       LOGICAL :: verbose=.TRUE.
       LOGICAL :: use_galgrid=.TRUE.
       LOGICAL :: wv_farwall_flag=.TRUE.
+      LOGICAL :: reform_eq_with_gse=.TRUE.
       REAL(r8) :: psilow=1e-4
       REAL(r8) :: psihigh=1-1e-6
       REAL(r8) :: newq0=0
@@ -61,6 +62,6 @@ c-----------------------------------------------------------------------
       INTEGER :: rzphi_ix, rzphi_iy
       REAL(r8), DIMENSION(:), ALLOCATABLE :: rzphi_f,rzphi_fx,rzphi_fy
 
-!$OMP THREADPRIVATE(rzphi_f,rzphi_fx,rzphi_fy)
+c$OMP THREADPRIVATE(rzphi_f,rzphi_fx,rzphi_fy)
 
       END MODULE global_mod

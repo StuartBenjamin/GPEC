@@ -801,7 +801,7 @@ c-----------------------------------------------------------------------
       iopt=1
       
       istep=0
-      nstep=5000
+      nstep=100000
       rtol=gal_tol
       atol=gal_tol
 c-----------------------------------------------------------------------
@@ -1369,11 +1369,23 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      SUBROUTINE gal_solve
+      SUBROUTINE gal_solve(dump_MRE_data)
 
+      LOGICAL, INTENT(IN) :: dump_MRE_data
       INTEGER :: info,isol,jsol,imap,ising,ix,msol_old
       COMPLEX(r8), DIMENSION(:,:), ALLOCATABLE :: delta
       TYPE(gal_type) :: gal
+c-----------------------------------------------------------------------
+c     dump MRE data.
+c-----------------------------------------------------------------------
+      IF(dump_MRE_data)THEN
+         WRITE(*,*)"Writing MRE data"
+         ALLOCATE (delta(1,1))
+         CALL gal_write_delta(delta,"delta_gw",.TRUE.)
+         DEALLOCATE (delta)
+         WRITE(*,*)"MRE data printed, rdcon ending"
+         RETURN
+      ENDIF
 c-----------------------------------------------------------------------
 c     allocate and compute arrays.
 c-----------------------------------------------------------------------
@@ -1417,7 +1429,7 @@ c-----------------------------------------------------------------------
             ENDDO
          ENDDO
       ENDDO
-      CALL gal_write_delta(delta,"delta_gw")
+      CALL gal_write_delta(delta,"delta_gw",.FALSE.)
       CALL gal_write_pest3_data(delta,"pest3_data")
       CALL gal_output_solution(delta,gal)
 c-----------------------------------------------------------------------
@@ -1439,13 +1451,16 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      SUBROUTINE gal_write_delta(delta,name)
+      SUBROUTINE gal_write_delta(delta,name,dump_MRE_data)
 
       COMPLEX(r8), DIMENSION(:,:), INTENT(IN) :: delta
       CHARACTER(*), INTENT(IN) :: name
+      LOGICAL, INTENT(IN) :: dump_MRE_data
 
       CHARACTER(128) :: format1,format2,format3
       INTEGER :: iside,ising,i,nsol
+      REAL(r8) :: deltaprime_ii,alpha_l,alpha_s,alpha_l_alt,alpha_s_alt
+      REAL(r8) :: Dh, Dh_alt
       TYPE(sing_type), POINTER :: singp
 c-----------------------------------------------------------------------
 c     format statements.
@@ -1453,12 +1468,63 @@ c-----------------------------------------------------------------------
  10   FORMAT('(/1x,"i\j",',i2.2,'(4x,"re ",i1,a1,6x,"im ",i1,a1,2x)/)')
  20   FORMAT('(i3,a1,1p,',i2.2,'e11.3)')
  30   FORMAT('(i3,"c",1p,',i2.2,'e11.3)')
+      !40   FORMAT(2i2,12es20.12)
+ 40   FORMAT(2(i2,a),11(es20.12,a),es20.12)
 c-----------------------------------------------------------------------
 c     create formats.
 c-----------------------------------------------------------------------
       WRITE(format1,10)2*msing
       WRITE(format2,20)4*msing
       WRITE(format3,30)4*msing
+c-----------------------------------------------------------------------
+c     dump .out data for MRE evaluation.
+c-----------------------------------------------------------------------
+      IF(dump_MRE_data)THEN
+         CALL ascii_open(gal_out_unit,"equil_data.csv","UNKNOWN")
+         WRITE(gal_out_unit,'(a)')"psio,volume"
+         WRITE(gal_out_unit,'(es20.12,a,es20.12)')psio,",",volume
+         CALL ascii_close(gal_out_unit)
+
+         CALL ascii_open(gal_out_unit,"MRE_data.csv","UNKNOWN")
+         WRITE(gal_out_unit,'(2a)')"n,m,psifac,Di,Dr,Dnc_prefac,Dh,",
+     $     "Wc_prefac,Dh_alt,H,alpha_l,alpha_l_alt,alpha_s,alpha_s_alt" 
+         DO ising=1,msing
+            singp => sing(ising)
+            !deltap(ising,jsing)=delta(2*ising,2*jsing)
+            !$           -delta(2*ising,2*jsing-1)
+            !$           -delta(2*ising-1,2*jsing)
+            !$           +delta(2*ising-1,2*jsing-1)
+            !deltaprime_ii=
+            !$ REAL(delta(2*ising,2*ising)+delta(2*ising-1,2*ising-1))
+            !^same as Pest ouput deltaij, should match cylindrical Delta'
+            !in%p1=SQRT(-in%di)
+            !p(1)=-0.5+in%p1
+            !p(2)=-0.5-in%p1
+
+            alpha_l     =-0.5-SQRT(-singp%restype%Di)
+            alpha_l_alt = 0.5-SQRT(-singp%restype%Di)
+            alpha_s     =-0.5+SQRT(-singp%restype%Di)
+            alpha_s_alt = 0.5+SQRT(-singp%restype%Di)
+
+            Dh=singp%restype%Dr/(alpha_s-singp%restype%h)
+            Dh_alt=singp%restype%Dr/(alpha_s_alt-singp%restype%h)
+
+            ! n, m, Dr, Dr, Dnc_prefac,Wc_prefac, Dh, Dh_alt
+            WRITE(gal_out_unit,40)
+     $        nn,NINT(singp%q*nn),",",singp%psifac,",",
+     $        singp%restype%Di,",",singp%restype%Dr,",",
+     $        singp%restype%Dnc_prefac,",",Dh,",",
+     $        singp%restype%Wc_prefac,",",
+     $        Dh_alt,",",singp%restype%h,",",
+     $        alpha_l,",",alpha_l_alt,",",alpha_s,",",alpha_s_alt
+         !$        singp%restype%e,singp%restype%f,
+         !$        singp%restype%m,
+         !$        singp%restype%g,singp%restype%k,
+         !$        singp%restype%v1,volume,psio
+         ENDDO
+         CALL ascii_close(gal_out_unit)
+         RETURN
+      ENDIF
 c-----------------------------------------------------------------------
 c     write delta to ascii file.
 c-----------------------------------------------------------------------
@@ -1502,7 +1568,9 @@ c-----------------------------------------------------------------------
      $        singp%restype%g,singp%restype%k,
      $        singp%restype%eta,singp%restype%rho,
      $        singp%restype%taua,singp%restype%taur,
-     $        singp%restype%v1
+     $        singp%restype%v1,singp%restype%Di,
+     $        singp%restype%Dr,singp%restype%Dnc_prefac,
+     $        singp%restype%Wc_prefac
       ENDDO      
       CLOSE(UNIT=gal_bin_unit)
 c-----------------------------------------------------------------------
@@ -1755,6 +1823,8 @@ c     format statements.
 c-----------------------------------------------------------------------
  10   FORMAT(2x,"i",3x,"j",2x,"Aij",8x,"Bij",8x,"Gammaij",4x,"Deltaij")
  20   FORMAT(i3,i4,1p,e11.3,1p,e11.3,1p,e11.3,1p,e11.3)
+      !30   FORMAT(2i2,3e15.7)
+ 30   FORMAT(2(i2,a),2(e15.7,a),e15.7)
 c-----------------------------------------------------------------------
 c     write PEST3 matching data to ascii file.
 c-----------------------------------------------------------------------
@@ -1784,6 +1854,18 @@ c-----------------------------------------------------------------------
          ENDDO
       ENDDO
       CLOSE(UNIT=gal_out_unit)  
+c-----------------------------------------------------------------------
+c     write cylindrical single-helicity Delta' values to csv.
+c-----------------------------------------------------------------------
+      OPEN(UNIT=gal_out_unit,FILE="Single_Helicity_DeltaPrime.csv",
+     $     STATUS="UNKNOWN")
+      WRITE(gal_out_unit,'(2a)')"n,m,psifac,Re_DeltaPrime,Im_DeltaPrime"
+      DO ising=1,msing
+         WRITE(gal_out_unit,30)nn,",",NINT(nn*sing(ising)%q),",",
+     $ sing(ising)%psifac,",",
+     $ REAL(deltap(ising,ising)),",",IMAG(deltap(ising,ising))
+      ENDDO
+      CLOSE(UNIT=gal_out_unit)    
 c-----------------------------------------------------------------------
 c     terminate.
 c-----------------------------------------------------------------------

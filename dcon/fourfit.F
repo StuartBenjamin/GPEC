@@ -556,7 +556,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     interpolate matrices to psilim (need modification for valen3d).
 c-----------------------------------------------------------------------
-      IF(sas_flag)THEN
+      IF(sas_flag .OR. psilim < sq%xs(mpsi))THEN
          CALL cspline_eval(amats,psilim,0)
          CALL cspline_eval(bmats,psilim,0)
          CALL cspline_eval(cmats,psilim,0)
@@ -1031,21 +1031,21 @@ c     Parallel calls of expensive kinetic calculations for each psi,ell
 c-----------------------------------------------------------------------
          idone = 0
          CALL SYSTEM_CLOCK(COUNT_RATE=cr)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,8) DEFAULT(NONE) COLLAPSE(2)
-!$OMP& PROC_BIND(CLOSE)
-!$OMP& PRIVATE(
-!$OMP& ipsi,ix,psifac,l,num_threads,t_start,t_end,t_sec,
-!$OMP& tphi,kwmat_l,ktmat_l,kwmat,ktmat)
-!$OMP& SHARED(
-!$OMP& rzphi,ion_flag,electron_flag,debug_omp,verbose,cr,idone,
-!$OMP& nn,nl,ft,zi,mi,wdfac,divxfac,mpsi,kwmatls,ktmatls)
-!$OMP& COPYIN(
+cOMP PARALLEL DO SCHEDULE(DYNAMIC,8) DEFAULT(NONE) COLLAPSE(2)
+cOMP& PROC_BIND(CLOSE)
+cOMP& PRIVATE(
+cOMP& ipsi,ix,psifac,l,num_threads,t_start,t_end,t_sec,
+cOMP& tphi,kwmat_l,ktmat_l,kwmat,ktmat)
+cOMP& SHARED(
+cOMP& rzphi,ion_flag,electron_flag,debug_omp,verbose,cr,idone,
+cOMP& nn,nl,ft,zi,mi,wdfac,divxfac,mpsi,kwmatls,ktmatls)
+cOMP& COPYIN(
 c!!!!!!...from inputs.f90...
-!$OMP& dbob_m,divx_m,kin,xs_m,fnml,
+cOMP& dbob_m,divx_m,kin,xs_m,fnml,
 c!!!!!!...from dcon_interface.f90
-!$OMP& geom, dcon_int_sq,dcon_int_eqfun,dcon_int_rzphi,
-!$OMP& dcon_int_smats,dcon_int_tmats,dcon_int_xmats,dcon_int_ymats,
-!$OMP& dcon_int_zmats)
+cOMP& geom, dcon_int_sq,dcon_int_eqfun,dcon_int_rzphi,
+cOMP& dcon_int_smats,dcon_int_tmats,dcon_int_xmats,dcon_int_ymats,
+cOMP& dcon_int_zmats)
          DO ipsi=0,mpsi
             DO l=-nl,nl
                CALL SYSTEM_CLOCK(COUNT=t_start)
@@ -1078,9 +1078,9 @@ c!!!!!!...from dcon_interface.f90
                   ktmatls(:,:,:,ipsi,l) = ktmatls(:,:,:,ipsi,l)+ktmat_l
                ENDIF
             ! helpful status messages
-!$OMP CRITICAL
+cOMP CRITICAL
             idone = idone + 1
-!$OMP END CRITICAL
+cOMP END CRITICAL
             IF(verbose) CALL progressbar(idone,1,(mpsi+1)*(2*nl+1),
      $         op_percent=10)
             IF(debug_omp)THEN
@@ -1091,7 +1091,7 @@ c!!!!!!...from dcon_interface.f90
             ENDIF
             ENDDO
          ENDDO
-!$OMP END PARALLEL DO
+cOMP END PARALLEL DO
 
 c-----------------------------------------------------------------------
 c     Now go back totypical serial psi operations

@@ -10,6 +10,7 @@
     qhigh=20.2           ! Integration terminated at q limit determined by minimum of qhigh and qa from equil
     sing_start=0         ! Start integration at the sing_start'th rational from the axis (psilow)
     reform_eq_with_psilim=f ! Reforms equilibrium splines between psilow and psilim determined by psihigh/sas_flag/qhigh/peak_flag
+    gse_err_logtol=-1    ! Sets psihigh to the largest psifac grid point such that relative Grad-Shafranov error remains less than 10^gse_err_logtol (set to 1.0 to turn off, otherwise takes values (-3.5,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,0.0))
 
     nn=1                 ! Toroidal mode number
     delta_mlow=8         ! Expands lower bound of Fourier harmonics

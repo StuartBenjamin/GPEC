@@ -713,7 +713,7 @@ c-----------------------------------------------------------------------
       CALL cspline_fit(outcut_sp,"extrap")
       CALL bin_open(bin_unit,'insol.bin',"UNKNOWN",
      $                 "REWIND","none")
-	  CALL ascii_open(match_unit,"xi_in.out","REPLACE")
+	   CALL ascii_open(match_unit,"xi_in.out","REPLACE")
       DO ising=1,msing
          DO ip=-tot_g,tot_g
             IF (match_sol%uniform) THEN

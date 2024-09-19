@@ -52,7 +52,7 @@ c-----------------------------------------------------------------------
          IF (ALLOCATED(wvac)) DEALLOCATE(wvac)
       ENDIF
       CALL spline_dealloc(locstab)
-      IF(mat_flag .OR. ode_flag .OR. gal_flag)THEN
+      IF(mat_flag .OR. ode_flag .OR. gal_flag .OR. dump_MRE_data)THEN
          CALL cspline_dealloc(fmats)
          CALL cspline_dealloc(gmats)
          CALL cspline_dealloc(kmats)
@@ -219,7 +219,7 @@ c-----------------------------------------------------------------------
      $     delta_mlow,delta_mhigh,delta_mband,thmax0,nstep,ksing,
      $     tol_nr,tol_r,crossover,ucrit,singfac_min,singfac_max,
      $     cyl_flag,dmlim,lim_flag,sas_flag,sing_order,sort_type,
-     $     gal_flag,regrid_flag,sing1_flag,
+     $     gal_flag,dump_MRE_data,regrid_flag,sing1_flag,
      $     sing_order_ceiling,degen_tol
       NAMELIST/rdcon_output/interp,crit_break,out_bal1,
      $     bin_bal1,out_bal2,bin_bal2,out_metric,bin_metric,out_fmat,
@@ -235,6 +235,7 @@ c-----------------------------------------------------------------------
  20   FORMAT(i4,1p,8e11.3)
  30   FORMAT(/3x,"mlow",1x,"mhigh",1x,"mpert",1x,"mband",3x,"nn",2x,
      $     "lim_fl",2x,"dmlim",7x,"qlim",6x,"psilim"//5i6,l6,1p,3e11.3/)
+ 40   FORMAT(2(i2,a),14(es20.12,a),es20.12)
 c-----------------------------------------------------------------------
 c     read input data.
 c-----------------------------------------------------------------------
@@ -358,10 +359,42 @@ c-----------------------------------------------------------------------
          CALL fourfit_make_matrix
          WRITE(out_unit,30)mlow,mhigh,mpert,mband,nn,sas_flag,dmlim,
      $        qlim,psilim
+c-----------------------------------------------------------------------
+c     evaluating singular surfaces.
+c-----------------------------------------------------------------------
          CALL sing_scan
+
+         IF(print_MRE_data)THEN
+            CALL ascii_open(MRE_out_unit,"MRE_dat.csv","UNKNOWN")
+            WRITE(MRE_out_unit,'(4a)')"n,m,psifac,",
+     $   "Di,Dr,Dnc_prefac,Dh,Wc_prefac,Hbs_prefac,taua_prefac,",
+     $   "taur_prefac,Dh_alt,H,alpha_l,alpha_l_alt,",
+     $   "alpha_s,alpha_s_alt"
+         ENDIF
+
          DO ising=1,msing
             CALL resist_eval(sing(ising))
+
+            IF(print_MRE_data)WRITE(MRE_out_unit,40)
+     $        nn,",",NINT(sing(ising)%q*nn),",",sing(ising)%psifac,",",
+     $        sing(ising)%restype%Di,",",sing(ising)%restype%Dr,",",
+     $        sing(ising)%restype%Dnc_prefac,",",
+     $        (sing(ising)%restype%Dr/
+     $   (-0.5D0+sing(ising)%restype%alpha-sing(ising)%restype%h)),",",
+     $        sing(ising)%restype%Wc_prefac,",",
+     $        sing(ising)%restype%Hbs_prefac,",",
+     $        sing(ising)%restype%taua_prefac,",",
+     $        sing(ising)%restype%taur_prefac,",",
+     $        (sing(ising)%restype%Dr/
+     $   (0.5D0+sing(ising)%restype%alpha-sing(ising)%restype%h)),",",
+     $        sing(ising)%restype%h,",",
+     $        -0.5D0-sing(ising)%restype%alpha,",",
+     $        +0.5D0-sing(ising)%restype%alpha,",",
+     $        -0.5D0+sing(ising)%restype%alpha,",",
+     $        0.5D0+sing(ising)%restype%alpha
          ENDDO
+         IF(print_MRE_data)CALL ascii_close(MRE_out_unit)
+
       ENDIF
 c-----------------------------------------------------------------------
 c     integrate main ODE's.
@@ -380,6 +413,13 @@ c-----------------------------------------------------------------------
          IF(verbose) WRITE(*,*)"Computing free boundary energies"
          ALLOCATE(ud(mpert,mpert,2))
          CALL free_run(plasma1,vacuum1,total1,nzero)
+         IF(print_MRE_data)THEN     
+            CALL ascii_open(MRE_out_unit,"dcon_dat.csv","UNKNOWN")
+            WRITE(MRE_out_unit,'(a)')"n,dcon_nzero,dW_total"
+            WRITE(MRE_out_unit,'(2(i4,a),es20.10)')nn,",",nzero,",",
+     $                                            REAL(total1)
+            CALL ascii_close(MRE_out_unit)
+         ENDIF
          DEALLOCATE(ud)
       ELSE
          plasma1=0
@@ -408,7 +448,18 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     galerkin method.
 c-----------------------------------------------------------------------
-      IF(gal_flag)CALL gal_solve
+      IF(gal_flag .OR. dump_MRE_data)THEN
+         IF(ode_flag .AND. vac_flag)THEN
+            IF(nzero == 0 .AND. REAL(total1)>0.0)THEN
+               !only run rdcon if everything is stable... cos otherwise
+               ! delta' values kind of useless (10^3 + )
+               CALL gal_solve(.FALSE.)
+            ENDIF
+         ELSE
+            !normal case, just run
+            CALL gal_solve(dump_MRE_data)
+         ENDIF
+      ENDIF
       CALL dcon_dealloc(0)
 c-----------------------------------------------------------------------
 c     save output in sum1.bin.

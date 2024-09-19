@@ -25,6 +25,8 @@ docs/_build/
 docs/examples/*/gal_solution.dat
 docs/examples/*/delta_gw.dat
 docs/examples/*/gal_solution_cut.dat
+docs/examples/*
+equil copy/
 
 *version.inc
 
@@ -40,3 +42,21 @@ pentrc/pentrc
 sum/sum
 xdraw/pspack
 xdraw/xdraw
+harvest_lib.inc77 copy
+.DS_Store
+coil/makefile
+tex/dcon/manuscript/pub1.aux
+tex/dcon/manuscript/pub1.bbl
+tex/dcon/manuscript/pub1.blg
+tex/dcon/manuscript/pub1.fdb_latexmk
+tex/dcon/manuscript/pub1.log
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.synctex.gz
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.fls
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.pdf
+rdcon/makefile
+coil/makefile
+coil/makefile
+dcon/makefile

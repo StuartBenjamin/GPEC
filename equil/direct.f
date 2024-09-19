@@ -71,7 +71,7 @@ c-----------------------------------------------------------------------
       SUBROUTINE direct_run
 
       INTEGER :: ir,iz,itheta,ipsi,len_y_out,len_y_last
-      INTEGER :: maxima_count,i
+      INTEGER :: maxima_count,i,i1,i2,i3,i4,mx
       REAL(r8) :: f0fac,f0,ffac,rfac,eta,r,jacfac,w11,w12,delpsi,q,flast
       REAL(r8), DIMENSION(0:nstepd,0:4) :: y_out_last
       REAL(r8), DIMENSION(0:(2*nstepd+2*nstep2+1),0:4) :: y_out,y_outa
@@ -80,7 +80,7 @@ c-----------------------------------------------------------------------
       REAL(r8), DIMENSION(3,2) :: eta_brackets
       REAL(r8), DIMENSION(3) :: eta_maxes
 
-      LOGICAL :: use_analytic,run_xpt,debug,xmsg
+      LOGICAL :: use_analytic,run_xpt,debug,xmsg,gridstart,gridend
 
       REAL(r8) :: xm,dx,rholow,rhohigh,rx,zx
       TYPE(direct_bfield_type) :: bf
@@ -89,7 +89,7 @@ c-----------------------------------------------------------------------
       CHARACTER(64) :: message
 
       use_analytic=.FALSE.
-      run_xpt=.TRUE.
+      run_xpt=.FALSE.
       debug=.FALSE.
       xmsg=.TRUE.
       xpt_etas=0.0
@@ -124,14 +124,112 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     prepare new spline type for surface quantities.
 c-----------------------------------------------------------------------
+      IF(psilow==0.d0)CALL program_stop("psilow must be non-zero")
       IF(grid_type == "original" .OR. grid_type == "orig")THEN
-         IF(sq_in%xs(sq_in%mx) < 1-1e-6)THEN
-            mpsi=sq_in%mx-1
-         ELSE
-            mpsi=sq_in%mx-2
+         mpsi=sq_in%mx
+c-----------------------------------------------------------------------
+c     eliminate points below psilow, points above psihigh
+c-----------------------------------------------------------------------
+         gridstart=.FALSE.
+         gridend=.FALSE.
+         i1=0
+         i3=0
+         i2=sq_in%mx
+         i4=sq_in%mx
+         IF(sq_in%xs(0)<psilow)THEN 
+            DO ipsi=0,sq_in%mx
+               IF(sq_in%xs(ipsi)>=psilow)THEN
+                  mpsi=mpsi-ipsi
+                  gridstart=(psilow==sq_in%xs(ipsi))
+                  PRINT "(A)", "psilow_mpsi_adjustment:"
+                  PRINT "(i6)", mpsi
+                  IF(gridstart)THEN
+                   
+                     i1=0
+                     i2=mpsi
+                     i3=ipsi
+                     !i4=sq_in%mx
+
+                     CALL spline_alloc(sq,mpsi,4)
+                     sq%xs(0:mpsi)=sq_in%xs(ipsi:sq_in%mx)
+                  ELSE
+                     mpsi=mpsi+1
+
+                     i1=1
+                     i2=mpsi
+                     i3=ipsi
+                     !i4=sq_in%mx
+
+                     CALL spline_alloc(sq,mpsi,4)
+                     sq%xs(0)=psilow
+                     sq%xs(1:mpsi)=sq_in%xs(ipsi:sq_in%mx)
+                  ENDIF
+                  EXIT
+               ENDIF
+            ENDDO
          ENDIF
+         PRINT "(A)", "mpsi interim: gobble"
+         PRINT "(i6)", mpsi
+         PRINT "(2e15.10)", sq_in%xs(sq_in%mx),psihigh
+         IF(sq_in%xs(sq_in%mx)> psihigh)THEN 
+            PRINT "(A)", "gobble taken"
+            DO ipsi=0,sq_in%mx
+               PRINT "(A)", "repeat gobble"
+               PRINT "(4e15.10)", sq_in%xs(sq_in%mx-ipsi)
+               IF(sq_in%xs(sq_in%mx-ipsi)<=psihigh)THEN
+                  mpsi=mpsi-ipsi
+                  PRINT "(A)", "psihigh_mpsi_adjustment:"
+                  PRINT "(2i6)", ipsi, mpsi
+                  gridend=(psihigh==sq_in%xs(sq_in%mx-ipsi))
+                  IF(gridend)THEN
+                     !i1=0
+                     i2=mpsi
+                     !i3=ipsi
+                     i4=sq_in%mx-ipsi
+
+                     !CALL spline_alloc(sq,mpsi,4)
+                     !sq%xs(0:mpsi)=sq_in%xs(ipsi:sq_in%mx)
+                  ELSE
+                     mpsi=mpsi+1
+
+                     !i1=1
+                     i2=mpsi
+                     !i3=ipsi
+                     i4=sq_in%mx-ipsi
+
+                     !CALL spline_alloc(sq,mpsi,4)
+                     !sq%xs(0)=psilow
+                     !sq%xs(1:mpsi)=sq_in%xs(ipsi:sq_in%mx)
+                  ENDIF
+                  EXIT
+               ENDIF
+            ENDDO
+         ENDIF
+         CALL spline_alloc(sq,mpsi,4)
+         IF(.NOT.gridstart)sq%xs(0)=psilow
+         IF(.NOT.gridend)sq%xs(mpsi)=psihigh
+         sq%xs(i1:i2)=sq_in%xs(i3:i4)
+         PRINT "(A)", "test sq_in"
+         PRINT "(6i6)", i1,i2,i3,i4,sq%mx,sq_in%mx
+         PRINT "(4e15.10)", sq_in%xs(0),sq_in%xs(sq_in%mx)
+         PRINT "(A)", "test sq"
+         PRINT "(4e15.10)", sq%xs(0),sq%xs(sq%mx)
+      ELSE
+c-----------------------------------------------------------------------
+c     prevent inappropriate extrapolation
+c-----------------------------------------------------------------------
+         IF(sq_in%xs(0)>psilow)THEN
+            PRINT "(2A,f12.10,A,f12.10)","Overriding psilow to ",
+     $      "equilibrium value: ",psilow," -> ",sq_in%xs(0)
+            psilow=sq_in%xs(0)
+         ENDIF
+         IF(sq_in%xs(sq_in%mx)<psihigh)THEN
+            PRINT "(2A,f12.10,A,f12.10)","Overriding psihigh to ",
+     $      "equilibrium value: ",psihigh," -> ",sq_in%xs(sq_in%mx)
+            psihigh=sq_in%xs(sq_in%mx)
+         ENDIF
+         CALL spline_alloc(sq,mpsi,4)
       ENDIF
-      CALL spline_alloc(sq,mpsi,4)
       sq%name="  sq  "
       sq%title=(/"psifac","twopif","mu0 p ","dvdpsi","  q   "/)
 c-----------------------------------------------------------------------
@@ -150,7 +248,7 @@ c-----------------------------------------------------------------------
       CASE("rho")
          sq%xs=psihigh*(/(ipsi**2,ipsi=1,mpsi+1)/)/(mpsi+1)**2
       CASE("original","orig")
-         sq%xs=sq_in%xs(1:mpsi)
+         !see above sq%xs=sq_in%xs(1:mpsi)
       CASE("mypack")
          rholow=SQRT(psilow)
          rhohigh=SQRT(psihigh)
@@ -180,10 +278,10 @@ c-----------------------------------------------------------------------
             xmsg=.FALSE.
          ENDIF
 
-         IF(verbose)WRITE(message,413)ipsi,mpsi
-         IF(verbose)PRINT "(A)", message
-         IF(verbose)WRITE(message,414)sq%xs(ipsi)
-         IF(verbose)PRINT "(A)", message
+         !IF(INTverbose)WRITE(message,413)ipsi,mpsi
+         !IF(INTverbose)PRINT "(A)", message
+         !IF(INTverbose)WRITE(message,414)sq%xs(ipsi)
+         !IF(INTverbose)PRINT "(A)", message
 c-----------------------------------------------------------------------
 c     logic whether to integrate around whole field line or use analytic
 c     integral formulas near separatrix.
@@ -303,10 +401,10 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     store surface quantities.
 c-----------------------------------------------------------------------
-         sq%fs(ipsi,1)=bf%f*twopi
-         sq%fs(ipsi,2)=bf%p
-         sq%fs(ipsi,3)=y_out(istep,1)*twopi*psio
-         sq%fs(ipsi,4)=y_out(istep,3)*bf%f/twopi
+         sq%fs(ipsi,1)=bf%f*twopi !f
+         sq%fs(ipsi,2)=bf%p       !mu0p?
+         sq%fs(ipsi,3)=y_out(istep,1)*twopi*psio  !dVdp
+         sq%fs(ipsi,4)=y_out(istep,3)*bf%f/twopi  !q
          CALL spline_dealloc(ff)
 c-----------------------------------------------------------------------
 c     log maximum y_out, flast for x-point plotting.
@@ -327,25 +425,52 @@ c     fit surface quantities to cubic splines.
 c-----------------------------------------------------------------------
       CALL spline_fit(sq,"extrap")
       sq%name="  sq  "
-      sq%title=(/" psi  ","  f   ","  p   ","  q   "/)
+      sq%title=(/"   f  ","  p   ","dVdpsi","  q   "/) 
       q0=sq%fs(0,4)-sq%fs1(0,4)*sq%xs(0)
       IF(newq0 == -1)newq0=-q0
 c-----------------------------------------------------------------------
 c     revise q profile.
 c-----------------------------------------------------------------------
+      !IF(newq0 == -2)THEN
+      !   WRITE(*,*)"Cheeky q-adjustment to stay above 1.02..."
+      !   IF(MINVAL(sq%fs(:,4))<1.02)THEN
+      !      newq0=q0*(1.02/MINVAL(sq%fs(:,4))) 
+      !   ELSE
+      !      newq0=0
+      !   ENDIF
+      !ENDIF
+      !IF(newq0<-1)THEN
+      !   WRITE(*,*)"Oh shit cheeky q-adjustment failed"
+      !ENDIF
+
       IF(newq0 /= 0)THEN
          f0=sq%fs(0,1)-sq%fs1(0,1)*sq%xs(0)
          f0fac=f0**2*((newq0/q0)**2-1)
          q0=newq0
          DO ipsi=0,mpsi
             ffac=SQRT(1+f0fac/sq%fs(ipsi,1)**2)*SIGN(one,newq0)
-            sq%fs(ipsi,1)=sq%fs(ipsi,1)*ffac
-            sq%fs(ipsi,4)=sq%fs(ipsi,4)*ffac
+            sq%fs(ipsi,1)=sq%fs(ipsi,1)*ffac !new F
+            sq%fs(ipsi,4)=sq%fs(ipsi,4)*ffac !new q-prof
             rzphi%fs(ipsi,:,3)=rzphi%fs(ipsi,:,3)*ffac
          ENDDO
          CALL spline_fit(sq,"extrap")
       ENDIF
+
+      ! Simply put, we're assuming we can just suddenly punch up our
+      ! toroidal field... to scale our q vertically... we get a whole
+      ! lot more damn stable.
+      !! Here, we are scaling f by a number, ffac
+      !!    fnew=ffac*f => fnewfnew' = ffac*f*(ffac*f)' = ffac^2*ff'
+      !!    J_tor = one_over_R_avg*ffprime/mu0 + R_avg*(-pprime)
+      !!pprime isnt getting changed since I see no mention of sq%fs(:,2)
+      !! We are changing the plasma current... we are changing the
+      !! euilibrium...
+      !!For increasing q0, we end up increasing ffp and thus increasing
+      !! J_tor... (is this right?)... point is the total plasma current 
+      !! is changing
+
       qa=sq%fs(mpsi,4)+sq%fs1(mpsi,4)*(1-sq%xs(mpsi))
+      !^nonsense number since q will diverge in a separatrix plasma..
 c-----------------------------------------------------------------------
 c     fit rzphi to bicubic splines.
 c-----------------------------------------------------------------------
@@ -584,6 +709,7 @@ c-----------------------------------------------------------------------
       REAL(r8) :: atol,rtol,rfac,deta,r,z,eta,err,psi0
       REAL(r8), DIMENSION(neq) :: y
       REAL(r8), DIMENSION(lrw) :: rwork
+      LOGICAL :: INTverbose=.FALSE.
 c-----------------------------------------------------------------------
 c     format statements.
 c-----------------------------------------------------------------------
@@ -671,10 +797,10 @@ c-----------------------------------------------------------------------
          CALL program_stop(message2)
       ELSEIF(verbose .AND. eta2==twopi .AND. eta1==zero)THEN
          WRITE(message,61)istep,nstepd
-         IF(verbose)PRINT "(A)", message
+         IF(INTverbose)PRINT "(A)", message
       ELSEIF(verbose)THEN
          WRITE(message,62)istep,nstepd
-         IF(verbose)PRINT "(A)", message
+         IF(INTverbose)PRINT "(A)", message
       ENDIF
       len_y_out = istep
 c-----------------------------------------------------------------------

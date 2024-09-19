@@ -35,6 +35,7 @@ c-----------------------------------------------------------------------
       INTEGER :: ca_unit=30
       INTEGER :: err_unit=31
       INTEGER :: fixup_unit=32
+      INTEGER :: MRE_out_unit=35
 
       LOGICAL :: out_bal1=.FALSE.
       LOGICAL :: out_bal2=.FALSE.
@@ -61,12 +62,14 @@ c-----------------------------------------------------------------------
       LOGICAL :: ode_flag=.FALSE.
       LOGICAL :: vac_flag=.FALSE.
       LOGICAL :: gal_flag=.FALSE.
+      LOGICAL :: dump_MRE_data=.FALSE.
       LOGICAL :: galz_flag=.FALSE.
 
       LOGICAL :: crit_break=.TRUE.
       LOGICAL :: node_flag=.FALSE.
       LOGICAL :: res_flag=.FALSE.
       LOGICAL :: ahb_flag=.FALSE.
+      LOGICAL :: print_MRE_data=.FALSE.
 
       INTEGER, PARAMETER :: sol_base=50
       INTEGER :: mlow,mhigh,mpert,mband,nn,nstep=HUGE(0),bin_sol_min,
@@ -81,7 +84,11 @@ c-----------------------------------------------------------------------
 
       TYPE :: resist_type
       REAL(r8) :: e,f,h,m,g,k,eta,rho,taua,taur,v1
+     $,Di,Dr,Dnc_prefac,Wc_prefac,Hbs_prefac,alpha
+     $,taua_prefac,taur_prefac
       END TYPE resist_type
+      !           e,f,h,m,g,k,eta,rho,taua,taur,sfac
+      !$      ,Bsq,dpsisq,Bsq_on_dpsisq
 
       TYPE :: sing_type
       LOGICAL :: degen

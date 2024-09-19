@@ -56,18 +56,18 @@ vacuum:
 stride: $(OBJS)
 	$(F90) -o stride $(OBJS) $(LIBS) -L$(NETCDFDIR) $(NETCDFLIBS) -L$(NETCDF_C_DIR) $(NETCDF_C_LIBS)
 
-ifeq ($(wildcard version.inc),)
-version.inc: force
-	@echo ">>> Creating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
-version.inc: force
-	@echo ">>> Updating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else
-version.inc:
-	@echo ">>> Git version unchanged!"
-endif
+#ifeq ($(wildcard version.inc),)
+#version.inc: force
+#	@echo ">>> Creating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
+#version.inc: force
+#	@echo ">>> Updating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else
+#version.inc:
+#	@echo ">>> Git version unchanged!"
+#endif
 
 force:
 

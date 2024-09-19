@@ -51,23 +51,23 @@ lsode:
 equil:
 	cd ../equil; make
 
-ifeq ($(wildcard version.inc),)
-version.inc: force
-	@echo ">>> Creating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
-version.inc: force
-	@echo ">>> Updating version file"
-	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
-else
-version.inc:
-	@echo ">>> Git version unchanged!"
-endif
+#ifeq ($(wildcard version.inc),)
+#version.inc: force
+#	@echo ">>> Creating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else ifeq ($(shell grep -F "'"`git describe --tags`"'" version.inc),)
+#version.inc: force
+#	@echo ">>> Updating version file"
+#	@echo "      CHARACTER(len=*), PARAMETER :: version ='"`git describe --tags`"'" | tee version.inc
+#else
+#version.inc:
+#	@echo ">>> Git version unchanged!"
+#endif
 
 force:
 
 pentrc: $(OBJS)
-	$(F90) -o pentrc $(OBJS) -L$(LIBDIR) $(LIBS) -L$(MATHDIR) $(MATHLIBS) -L$(NETCDFDIR) $(NETCDFLIBS) $(NETCDF_EXTRA_LIBS)
+	$(F90) -o pentrc $(OBJS) -L$(LIBDIR) $(LIBS) -L$(MATHDIR) $(MATHLIBS) -L$(NETCDFDIR) $(NETCDFLIBS)
 	mkdir -p ../lib
 	ar -r ../lib/libpentrc.a *.o
 	mkdir -p ../bin
