@@ -1,0 +1,56 @@
+------------------------------------------------------------
+Defaults tailored for 
+Compiling with FC = gfortran
+   using math libraries -lmkl_rt
+   from /opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/lib/intel64
+   including /opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/include/intel64/lp64
+   and netcdf libraries -lnetcdf -lnetcdf
+   from /usr/lib64/gfortran/modules/ /usr/lib64/gfortran/modules/
+   including /usr/lib64/gfortran/modules/
+   and compiler libraries 
+   from .
+   including .
+   and using OMPFLAG FFLAGS=2
+
+Set environment FC,LAPACKHOME,NETCDFHOME to change these
+------------------------------------------------------------
+cd ../lsode;  make liblsode
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/lsode'
+mkdir -p ../lib
+ar -r ../lib/liblsode.a *.o
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/lsode'
+cd ../zlange;  make libzlange
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/zlange'
+mkdir -p ../lib
+ar -r ../lib/libzlange.a *.o
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/zlange'
+cd ../zvode;  make libzvode
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/zvode'
+mkdir -p ../lib
+ar -r ../lib/libzvode.a *.o
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/zvode'
+cd ../equil;  make libequil
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/equil'
+mkdir -p ../lib/
+ar -r ../lib/libequil.a *.o
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/equil'
+cd ../orbit;  make orbit
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/orbit'
+make[1]: 'orbit' is up to date.
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/orbit'
+cd ../vacuum; make libvac
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/vacuum'
+mkdir -p ../lib
+ar -r ../lib/libvac.a *.o
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/vacuum'
+cd ../pentrc; make pentrc
+make[1]: Entering directory '/home/sbenjamin/TearingMacroFolder/GPEC/pentrc'
+gfortran -g FFLAGS=2 -I../equil -I../harvest -I/opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/include/intel64/lp64 -I/usr/lib64/gfortran/modules/ -c torque.F90
+gfortran -g FFLAGS=2 -I../equil -I../harvest -I/opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/include/intel64/lp64 -I/usr/lib64/gfortran/modules/ -c pentrc_interface.f90
+gfortran -g FFLAGS=2 -I../equil -I../harvest -I/opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/include/intel64/lp64 -I/usr/lib64/gfortran/modules/ -c pentrc.F90
+gfortran -g FFLAGS=2 -I../equil -I../harvest -I/opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/include/intel64/lp64 -I/usr/lib64/gfortran/modules/ -o pentrc params.o utilities.o dcon_interface.o lsode1.o lsode2.o special.o grid.o inputs.o energy.o pitch.o torque.o diagnostics.o pentrc_interface.o pentrc.o -L../lib -llsode -lequil -lharvest -L/opt/intel/compilers_and_libraries_2020.2.254/linux/mkl/lib/intel64 -lmkl_rt -L/usr/lib64/gfortran/modules/ -lnetcdf 
+mkdir -p ../lib
+ar -r ../lib/libpentrc.a *.o
+mkdir -p ../bin
+cp -f pentrc ../bin
+make[1]: Leaving directory '/home/sbenjamin/TearingMacroFolder/GPEC/pentrc'

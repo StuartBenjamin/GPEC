@@ -1,0 +1,62 @@
+# git ls-files --others --exclude-from=.git/info/exclude
+# Lines that start with '#' are comments.
+# For a project mostly in C, the following would be a good set of
+# exclude patterns (uncomment them if you want to use them):
+# *.[oa]
+# *~
+
+*.[oa]
+*.mod
+*.pyc
+*~
+*.out
+*.bin
+*.nc
+*sum1.dat
+*vacin5
+*/penmpi
+*/version.inc
+
+.cproject
+.idea/
+.project
+bin/
+docs/_build/
+docs/examples/*/gal_solution.dat
+docs/examples/*/delta_gw.dat
+docs/examples/*/gal_solution_cut.dat
+docs/examples/*
+equil copy/
+
+*version.inc
+
+dcon/dcon
+rdcon/rdcon
+stride/stride
+gpec/gpec
+match/match
+rmatch/rmatch
+multi/multi
+orbit/orbit
+pentrc/pentrc
+sum/sum
+xdraw/pspack
+xdraw/xdraw
+harvest_lib.inc77 copy
+.DS_Store
+coil/makefile
+tex/dcon/manuscript/pub1.aux
+tex/dcon/manuscript/pub1.bbl
+tex/dcon/manuscript/pub1.blg
+tex/dcon/manuscript/pub1.fdb_latexmk
+tex/dcon/manuscript/pub1.log
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.synctex.gz
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.fls
+tex/dcon/manuscript/pub1.pdf
+tex/dcon/manuscript/pub1.pdf
+rdcon/makefile
+coil/makefile
+coil/makefile
+dcon/makefile
