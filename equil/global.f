@@ -39,7 +39,7 @@ c-----------------------------------------------------------------------
       REAL(r8), DIMENSION(:),ALLOCATABLE:: xs_pack
       INTEGER :: sp_nx
       INTEGER :: mex
-      REAL(r8), DIMENSION(:), POINTER :: qex,psiex
+      REAL(r8), DIMENSION(:), ALLOCATABLE :: qex,psiex
       COMPLEX(r8), DIMENSION(:,:,:), ALLOCATABLE :: ud
 
       CHARACTER(16) :: jac_type="hamada"

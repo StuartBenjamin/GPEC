@@ -61,7 +61,7 @@ c-----------------------------------------------------------------------
          IF(sing1_flag)THEN
             CALL sing1_vmat(ising)
          ELSE
-            CALL sing_vmat(ising)
+            CALL sing_vmat(ising)  !allocates sing%p
          ENDIF
       ENDDO
       WRITE(out_unit,10)

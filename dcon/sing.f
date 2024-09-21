@@ -62,7 +62,7 @@ c-----------------------------------------------------------------------
       WRITE(out_unit,10)
       msol=mpert
       DO ising=1,msing
-         CALL sing_vmat(ising)
+         CALL sing_vmat(ising) !allocates sing%p
       ENDDO
       WRITE(out_unit,10)
 c-----------------------------------------------------------------------

@@ -193,8 +193,8 @@ c-----------------------------------------------------------------------
       CALL gal_spline_pack (sp_nx,sp_dx1,sp_dx2,sp_pfac,xs_pack)
       CALL dcon_regrid
       CALL equil_out_global
-      CALL equil_out_qfind
-      CALL sing_find
+      CALL equil_out_qfind !allocates psiex, qex
+      CALL sing_find       !deallocates psiex, qex
       DEALLOCATE (xs_pack)
 c-----------------------------------------------------------------------
 c     terminate.
@@ -261,11 +261,11 @@ c-----------------------------------------------------------------------
       CALL equil_read(out_unit)
       IF(dump_flag .AND. eq_type /= "dump")CALL equil_out_dump
       CALL equil_out_global
-      CALL equil_out_qfind
+      CALL equil_out_qfind !allocates psiex, qex
 c-----------------------------------------------------------------------
 c     define poloidal mode numbers.
 c-----------------------------------------------------------------------
-      CALL sing_find
+      CALL sing_find !deallocates psiex, qex
       CALL sing_lim
       IF(cyl_flag)THEN
          mlow=delta_mlow
@@ -362,7 +362,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     evaluating singular surfaces.
 c-----------------------------------------------------------------------
-         CALL sing_scan
+         CALL sing_scan  !allocates sing%p
 
          IF(print_MRE_data)THEN
             CALL ascii_open(MRE_out_unit,"MRE_dat.csv","UNKNOWN")

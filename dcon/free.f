@@ -798,7 +798,7 @@ c-----------------------------------------------------------------------
          ! call mscvac and save matrices to spline
          wvmats%xs(i) = psii
          CALL spline_eval(sq, wvmats%xs(i), 0)
-         CALL free_write_msc(wvmats%xs(i), inmemory_op=.TRUE.)
+         CALL free_write_msc(wvmats%xs(i), inmemory_op=.FALSE.)
          kernelsignin=1.0
          grri_1stD=2*(mthvac+5)
          grri_2ndD=mpert*2
@@ -816,7 +816,7 @@ c-----------------------------------------------------------------------
          DEALLOCATE(grri)
          DEALLOCATE(xzpts)         
       ENDDO
-      CALL unset_dcon_params
+      !CALL unset_dcon_params
       CALL cspline_fit(wvmats,"extrap")
 c-----------------------------------------------------------------------
 c     terminate.

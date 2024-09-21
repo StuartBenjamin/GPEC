@@ -262,7 +262,6 @@ c-----------------------------------------------------------------------
       DEALLOCATE(xirs)
       DEALLOCATE(xiic)
       DEALLOCATE(fv)
-      DEALLOCATE(grpssq) !one of these single ones causing issues...
       DEALLOCATE(xsq)
       DEALLOCATE(gpsdth)
       DEALLOCATE(xsqdth)
@@ -277,6 +276,8 @@ c-----------------------------------------------------------------------
       DEALLOCATE(cslth,snlth,coslt,sinlt,cplar,cplai,cwallr,cwalli,
      $     cwalr,cwali,cpwr,cpwi,cwwtr,cwwti,cwptr,cwpti,wrktr1,wrktr2)
       DEALLOCATE(xpass,zpass,chiwc,chiws)
+
+      DEALLOCATE(grpssq) !causing seg faults
 c-----------------------------------------------------------------------
 c     modification.
 c-----------------------------------------------------------------------

@@ -84,23 +84,23 @@ c-----------------------------------------------------------------------
       IF(.NOT. wv_farwall_flag)THEN
          CALL program_stop("wv_farwall_flag hardcoded true here")
       ENDIF
-!  #ifdef _OPENMP
-c The code is compiled with the OpenMP option so the preprocessor
-c will pick include the following line
-!      CALL OMP_SET_NUM_THREADS(parallel_threads)
-! #else
-c No OpenMP so the following line will appear in source code
-      parallel_threads = 1
-! #endif
-      delta_mhigh=delta_mhigh*2
-      use_classic_splines_for_dcon = use_classic_splines
+#ifdef _OPENMP
+      ! The code is compiled with the OpenMP option so the preprocessor
+      !c will pick include the following line
+            CALL OMP_SET_NUM_THREADS(parallel_threads)
+#else
+      ! No OpenMP so the following line will appear in source code
+            parallel_threads = 1
+#endif
+            delta_mhigh=delta_mhigh*2
+            use_classic_splines_for_dcon = use_classic_splines
 c-----------------------------------------------------------------------
 c     open output files, read, process, and diagnose equilibrium.
 c-----------------------------------------------------------------------
       CALL ascii_open(out_unit,"dcon.out","UNKNOWN")
       CALL equil_read(out_unit)
       CALL equil_out_global
-      CALL equil_out_qfind
+      CALL equil_out_qfind   !allocates psiex
 c-----------------------------------------------------------------------
 c     reform the eq splines to avoid large GradShafranov error near the
 c     edge
@@ -115,10 +115,11 @@ c-----------------------------------------------------------------------
             IF(verbose) WRITE(*,'(1x,a,f11.9,2a)')
      $  "Setting psihigh to ",psi_gse_tols(8+NINT(2*gse_err_logtol)),
      $  " to limit GradShafranov relative error to 1e",TRIM(lmsg) 
+            DEALLOCATE(psiex,qex)
             CALL equil_read(out_unit,
      $        psi_gse_tols(8+NINT(2*gse_err_logtol))) 
             CALL equil_out_global
-            CALL equil_out_qfind
+            CALL equil_out_qfind  !allocates psiex
          ENDIF
       ENDIF
       IF(psi_search_range>0.0)THEN
@@ -131,9 +132,10 @@ c     optionally reform the eq splines to concentrate at true truncation
 c-----------------------------------------------------------------------
       CALL sing_lim  ! determine if qhigh is truncating before psihigh
       IF(psilim /= psihigh .AND. reform_eq_with_psilim)THEN
+         DEALLOCATE(psiex,qex)
          CALL equil_read(out_unit, psilim)
          CALL equil_out_global
-         CALL equil_out_qfind
+         CALL equil_out_qfind   !allocates psiex
       ENDIF
 c-----------------------------------------------------------------------
 c     record the equilibrium properties
@@ -212,7 +214,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     define poloidal mode numbers.
 c-----------------------------------------------------------------------
-      CALL sing_find
+      CALL sing_find  !deallocates psiex, qex
       !CALL sing_lim  ! now done in above test for re-forming equil
       IF(cyl_flag)THEN
          mlow=delta_mlow
@@ -257,7 +259,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     evaluating singular surfaces.
 c-----------------------------------------------------------------------
-         CALL sing_scan
+         CALL sing_scan !allocates sing%p
 
          IF(print_MRE_data)THEN
             CALL ascii_open(MRE_out_unit,"MRE_dat.csv","UNKNOWN")
@@ -317,9 +319,8 @@ c-----------------------------------------------------------------------
             sas_flag = .FALSE.
             psiedge = psihigh
             CALL sing_lim
-            WRITE(*,'(1x,a,es10.3,a,f10.6,a10,f10.6)') 
-     $   "Re-Integrating to peak dW (",REAL(dw_edge(peak_index)),
-     $            ") @ qlim =",qlim,", psilim =",psilim
+            WRITE(*,'(1x,a,f10.6,a10,f10.6)') 
+     $   "Re-Integrating to peak dW @ qlim =",qlim,", psilim =",psilim
             ! full re-run because outputs were written to disk each step
             ! making it hard to backtrack
             nzero=0

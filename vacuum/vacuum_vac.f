@@ -157,7 +157,7 @@ c-----------------------------------------------------------------------
       endif
       iwp = 1
       if ( .not. farwal ) then
-         call wwall ( xwal, zwal )
+         call wwall ( mth1, xwal, zwal )
          j1 = 1
          j2 = 2
          ksgn = 2*j2 - 3
@@ -307,7 +307,7 @@ c-----------------------------------------------------------------------
          if ( check2 ) write ( outmod,217 ) ll, sumpc,sumps,
      $        sumwc,sumws
       enddo
-      call wwall ( xwal, zwal )
+      call wwall ( mth1, xwal, zwal )
       mw = mth - (jtop-jbot-1)
       do l1 = 1, jmax1
          iw = mth - jtop + 2
@@ -620,7 +620,9 @@ c-----------------------------------------------------------------------
       REAL(8), DIMENSION(:), INTENT(IN) :: xobs,zobs,xsce,zsce
       REAL(8), DIMENSION(:,:), INTENT(OUT) :: grdgre
       REAL(8), DIMENSION(:,:), INTENT(OUT), TARGET :: gren
-      INTEGER, INTENT(IN) :: j1,j2,isgn,iopw,iops,ischk
+      INTEGER, INTENT(IN) :: j1,j2,isgn,iopw,iops,ischk 
+                                                !ischk==includes 
+                                                !wall effect
 
       INTEGER  :: i,ic,iend,ig,ilr,isph,istart,j,j1j2,jres,js1,js2,
      $     js3,js4,js5,mthm,mths
@@ -632,10 +634,7 @@ c-----------------------------------------------------------------------
      $     thes,theta,third,wgbg,wsimpa,wsimpa1,wsimpa2,wsimpa4,wsimpb,
      $     wsimpb1,wsimpb2,wsimpb4,xl,xu
       REAL(8), DIMENSION(3) :: tab
-      REAL(8), DIMENSION(nths) :: the,xpp,zpp,work
-      REAL(8), DIMENSION(nths) :: ww1
-      REAL(8), DIMENSION(nths) :: ww2
-      REAL(8), DIMENSION(nths) :: ww3,xpr,zpr
+      REAL(8), DIMENSION(nths) :: the,xpp,zpp,work,ww1,ww2,ww3,xpr,zpr
 c-----------------------------------------------------------------------
 c     declarations of Gaussian quadrature quantities.
 c-----------------------------------------------------------------------
@@ -696,7 +695,7 @@ c-----------------------------------------------------------------------
       IF(ischk == 0)THEN
          jbot=mth/2+1
          jtop=mth/2+1
-         CALL wwall(ww1,ww2)
+         CALL wwall(mth1,ww1,ww2)
          DO i=1,MIN(mth1,SIZE(ww1)-1)
             IF(i == mth1)CYCLE
             IF(ww1(i)*ww1(i+1) > zero)CYCLE
@@ -1008,7 +1007,7 @@ c-----------------------------------------------------------------------
       do i = 1, mth1
          the(i) = (i-1) * dth
       enddo
-      call wwall ( xwal, zwal )
+      call wwall ( mth1, xwal, zwal )
       call difspl ( mth, the, xwal, xwalp )
       call difspl ( mth, the, zwal, zwalp )
       xwalp(mth+1) = xwalp(1)
@@ -1062,7 +1061,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      subroutine wwall(xwal1,zwal1)
+      subroutine wwall(nqnqnq,xwal1,zwal1)
       USE vglobal_mod
       implicit real*8 (a-h,o-z)
       implicit integer (i-n)
@@ -1072,7 +1071,7 @@ c-----------------------------------------------------------------------
       REAL*8 :: csmin
       REAL*8, DIMENSION(:),POINTER :: thetatmp,xwaltmp,xpptmp,
      $            ww1tmp,ww2tmp,ww3tmp,tabtmp,zwaltmp,rioptmp
-      REAL*8, DIMENSION(:) :: xwal1(*), zwal1(*)
+      dimension xwal1(*), zwal1(*)
       dimension iop(2),xpp(nths),zpp(nths),ww1(nths),ww2(nths),
      $    ww3(nths),thet(nths),tabx(3),tabz(3)
 c      character*(80) stringv(5)
@@ -1128,7 +1127,7 @@ c-----------------------------------------------------------------------
           bbb = (xi*vrad)**2 + (zeta*hrad)**2
           ccc = -xmaj*vrad*xi + hrad*sqrt( bbb - (zeta*xmaj)**2 )
           xwal1(i) = xmaj + xi*vrad*ccc/bbb
-          write(*,'(a,i5,a)')"xwal1(",i,"):"
+          write(*,'(a,i5,a)')"xwall(",i,"):"
           write(*,*)xwal1(i)
           zwal1(i) = zmid + zeta*vrad*ccc/bbb
         enddo
@@ -1136,7 +1135,7 @@ c-----------------------------------------------------------------------
       endif
       if(a .gt. -10.)lfix=.true.
       if( farwal ) then
-        return !early exit because there is no wall
+         return !early exit because there is no wall
       endif
       xshift = a
 
@@ -1643,13 +1642,13 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     declarations.
 c-----------------------------------------------------------------------
-      subroutine d3dwall ( xwal1, ywall, mthh, iomod, iotty1 )
+      subroutine d3dwall ( xwall, ywall, mthh, iomod, iotty1 )
       USE vglobal_mod
       implicit real*8 (a-h,o-z)
       implicit integer (i-n)
 
       integer, parameter :: ncdf=26
-      dimension xwal1(*), ywall(*), rwi(ncdf), zwi(ncdf)
+      dimension xwall(*), ywall(*), rwi(ncdf), zwi(ncdf)
       integer :: nwcoef=ncdf
       data rwall0/ 1.6400000_8/, zwall0/ 0.0000000_8/,
      $     awall0/ 0.8839410_8/, ewall0/ 1.4037020_8/
@@ -1683,10 +1682,10 @@ c-----------------------------------------------------------------------
       rext = 1.0
       awll = awall0*rext
       call d3dvesl(rwll,zwll,awll,ewll,rwi,zwi,nwcoef,zstart
-     $     ,xwal1,ywall,nwalp,ier)
+     $     ,xwall,ywall,nwalp,ier)
       write ( iomod, '("ier in d3dwall = ", i3)' ) ier
       write ( iotty1,  '("ier in d3dwall = ", i3)' ) ier
-      xwal1(mthh+1) = xwal1(1)
+      xwall(mthh+1) = xwall(1)
       ywall(mthh+1) = ywall(1)
 c-----------------------------------------------------------------------
 c     termination.
