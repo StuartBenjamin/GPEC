@@ -77,7 +77,7 @@ c-----------------------------------------------------------------------
  30   FORMAT(/3x,"mlow",1x,"mhigh",1x,"mpert",1x,"mband",3x,"nn",2x,
      $     "lim_fl",2x,"dmlim",7x,"qlim",6x,"psilim"//5i6,l6,1p,3e11.3/)
  40   FORMAT(2(i2,a),14(es20.12,a),es20.12)
- 50   FORMAT(2(i2,a),5(es20.12,a),es20.12)
+ 50   FORMAT(2(i2,a),7(es20.12,a),es20.12)
 c-----------------------------------------------------------------------
 c     read input data.
 c-----------------------------------------------------------------------
@@ -374,9 +374,10 @@ c-----------------------------------------------------------------------
          ELSEIF(print_MRE_data)THEN
             CALL ascii_open(MRE_out_unit,"dcon_dat.csv","UNKNOWN")
             WRITE(MRE_out_unit,'(2a)')"n,dcon_nzero,"
-     $,"dW_total,qlow,qlow_psi,qlow_rho,psilim,qmax"
+     $,"dW_total,dW_plasma,dW_vacuum,qlow,qlow_psi,qlow_rho,psilim,qmax"
             WRITE(MRE_out_unit,50)nn,",",nzero,",",
-     $             REALPART(total1)
+     $            REALPART(total1),",",
+     $            REALPART(plasma1),",",REALPART(vacuum1)
      $            ,",",qlow,",",qlow_psi,",",SQRT(qlow_psi),",",
      $            psilim,",",qmax
             CALL ascii_close(MRE_out_unit)
