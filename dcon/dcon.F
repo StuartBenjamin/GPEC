@@ -65,11 +65,11 @@ c-----------------------------------------------------------------------
  10   FORMAT(/'ipsi',2x,'psifac',6x,'f',7x,'mu0 p',5x,'dvdpsi',
      $     6x,'q',10x,'di',9x,'dr',8x,'ca1'/)
  20   FORMAT(i4,1p,8e11.3)
- 21   FORMAT(i4,a,12(e20.12,a),e20.12)
+ 21   FORMAT(i4,a,34(e20.12,a),e20.12)
  30   FORMAT(/3x,"mlow",1x,"mhigh",1x,"mpert",1x,"mband",3x,"nn",2x,
      $     "lim_fl",2x,"dmlim",7x,"qlim",6x,"psilim"//5i6,l6,1p,3e11.3/)
  40   FORMAT(2(i2,a),14(es20.12,a),es20.12)
- 50   FORMAT(2(i2,a),5(es20.12,a),es20.12)
+ 50   FORMAT(2(i2,a),7(es20.12,a),es20.12)
 c-----------------------------------------------------------------------
 c     read input data.
 c-----------------------------------------------------------------------
@@ -151,7 +151,7 @@ c-----------------------------------------------------------------------
 c-----------------------------------------------------------------------
 c     prepare local stability criteria.
 c-----------------------------------------------------------------------
-      CALL spline_alloc(locstab,mpsi,10)
+      CALL spline_alloc(locstab,mpsi,29)
       locstab%xs=sq%xs
       locstab%fs=0
       locstab%name="locstb"
@@ -176,10 +176,13 @@ c-----------------------------------------------------------------------
      $      mer_passed,",",psio,",",volume,",",q0,",",q95
          CALL ascii_close(MRE_out_unit)
          CALL ascii_open(MRE_out_unit,"prof_dat.csv","UNKNOWN")
-         WRITE(MRE_out_unit,'(3a)')
-     $      "ipsis,psifacs,fs,mu0_ps,dvdpsis,qs,",
-     $      "Dis,Drs,Hs,Dnc_prefacs,Wc_prefacs,",
-     $      "Hbs_prefacs,taua_prefacs,taur_prefacs" !these three fckd
+         WRITE(MRE_out_unit,'(6a)')
+     $ "ipsis,psifacs,fs,mu0_ps,dvdpsis,qs,",
+     $ "Dis,Drs,Hs,Dnc_prefacs,Wc_prefacs,Hbs_prefacs,taua_prefacs",
+     $ ",taur_prefacs,Dnc_prefacs_no_shear,Avg_Btots,Avg_Btors",
+     $ ",Avg_Bpols,Avg_minor_rs,Avg_Rs,Avg_1_on_Rs,JdotBpols,JdotBtors",
+     $ ",Jparas,Jpols,Jtors,Jboot_dot_Bs,Dnc_simps,overbar_Rsq,Rsq_bar,"
+     $ ,"Avg_Rsq,Dnc_prefacs_no_shear2,Dnc_prefacsFixd"
       ENDIF
       CALL bin_open(bin_unit,"dcon.bin","UNKNOWN","REWIND","none")
       WRITE(out_unit,10)
@@ -191,7 +194,16 @@ c-----------------------------------------------------------------------
      $        locstab%fs(ipsi,2)/sq%xs(ipsi),",",locstab%fs(ipsi,3),",",
      $        locstab%fs(ipsi,6),",",locstab%fs(ipsi,7),",",
      $        locstab%fs(ipsi,8),",",locstab%fs(ipsi,9),",",
-     $        locstab%fs(ipsi,10)
+     $        locstab%fs(ipsi,10),",",locstab%fs(ipsi,11),",",
+     $        locstab%fs(ipsi,12),",",locstab%fs(ipsi,13),",",
+     $        locstab%fs(ipsi,14),",",locstab%fs(ipsi,15),",",
+     $        locstab%fs(ipsi,16),",",locstab%fs(ipsi,17),",",
+     $        locstab%fs(ipsi,18),",",locstab%fs(ipsi,19),",",
+     $        locstab%fs(ipsi,20),",",locstab%fs(ipsi,21),",",
+     $        locstab%fs(ipsi,22),",",locstab%fs(ipsi,23),",",
+     $        locstab%fs(ipsi,24),",",locstab%fs(ipsi,25),",",
+     $        locstab%fs(ipsi,26),",",locstab%fs(ipsi,27),",",
+     $        locstab%fs(ipsi,28),",",locstab%fs(ipsi,29)
          WRITE(out_unit,20)ipsi,sq%xs(ipsi),sq%fs(ipsi,1)/twopi,
      $        sq%fs(ipsi,2),sq%fs(ipsi,3),sq%fs(ipsi,4),
      $        locstab%fs(ipsi,1)/sq%xs(ipsi),
